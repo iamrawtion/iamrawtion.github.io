@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var t = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+    })();
+</script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="language" content="en">
+  <title>Deploying Wazuh on Kubernetes: A Home Lab Security Platform That Actually Catches Things</title>
+  <!-- begin Convert Experiences code--><script type="text/javascript" src="//cdn-4.convertexperiments.com/v1/js/10041607-100414373.js?environment=production"></script><!-- end Convert Experiences code -->
+  <meta name="description" content="How I deployed Wazuh on a 6-node RKE2 cluster, connected 10 agents, and what it actually caught — plus four real incidents from a previous job that this tool wo">
+  <meta name="keywords" content="Wazuh, Kubernetes, Security, DevSecOps, Homelab">
+  <link rel="canonical" href="https://iamrawtion.github.io/blogs/wazuh-on-kubernetes.html">
+  
+  <link rel="next" href="https://iamrawtion.github.io/blogs/roz-ka-commit-daily-github-streak.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Deploying Wazuh on Kubernetes: A Home Lab Security Platform That Actually Catches Things">
+  <meta property="og:description" content="How I deployed Wazuh on a 6-node RKE2 cluster, connected 10 agents, and what it actually caught — plus four real incidents from a previous job that this tool wo">
+  <meta property="og:url" content="https://iamrawtion.github.io/blogs/wazuh-on-kubernetes.html">
+  <meta property="og:image" content="https://iamrawtion.github.io/profile.jpg">
+  <meta property="og:site_name" content="Roshan Nagekar">
+  <meta property="article:published_time" content="2026-12-19">
+  <meta property="article:modified_time" content="2026-12-20">
+  <meta property="article:author" content="Roshan Nagekar">
+  <meta property="article:section" content="Security">
+  <meta property="article:tag" content="Wazuh">
+  <meta property="article:tag" content="Kubernetes">
+  <meta property="article:tag" content="Security">
+  <meta property="article:tag" content="DevSecOps">
+  <meta property="article:tag" content="Homelab">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@iamrawtion">
+  <meta name="twitter:title" content="Deploying Wazuh on Kubernetes: A Home Lab Security Platform That Actually Catches Things">
+  <meta name="twitter:description" content="How I deployed Wazuh on a 6-node RKE2 cluster, connected 10 agents, and what it actually caught — plus four real incidents from a previous job that this tool wo">
+  <meta name="twitter:image" content="https://iamrawtion.github.io/profile.jpg">
+  <meta name="twitter:label1" content="Reading time">
+  <meta name="twitter:data1" content="18 min read">
+  <meta name="twitter:label2" content="Category">
+  <meta name="twitter:data2" content="Security">
+  <meta name="author" content="Roshan Nagekar">
+  <link rel="alternate" type="application/rss+xml" title="Roshan Nagekar Blog" href="https://iamrawtion.github.io/feed.xml">
+  <link rel="search" type="application/opensearchdescription+xml" title="Roshan Nagekar Blog" href="https://iamrawtion.github.io/opensearch.xml">
+  <link rel="manifest" href="https://iamrawtion.github.io/manifest.json">
+  <meta name="theme-color" content="#7aa2f7">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css"></noscript>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","inLanguage":"en","headline":"Deploying Wazuh on Kubernetes: A Home Lab Security Platform That Actually Catches Things","alternativeHeadline":"Deploying Wazuh on Kubernetes: A Home Lab Security Platform That Actually Catches Things","description":"How I deployed Wazuh on a 6-node RKE2 cluster, connected 10 agents, and what it actually caught — plus four real incidents from a previous job that this tool would have surfaced.","articleSection":"Security","image":{"@type":"ImageObject","url":"https://iamrawtion.github.io/profile.jpg","width":1200,"height":630},"author":{"@type":"Person","name":"Roshan Nagekar","url":"https://iamrawtion.github.io"},"datePublished":"2026-12-19","dateModified":"2026-12-20","mainEntityOfPage":{"@type":"WebPage","@id":"https://iamrawtion.github.io/blogs/wazuh-on-kubernetes.html"},"url":"https://iamrawtion.github.io/blogs/wazuh-on-kubernetes.html","keywords":"Wazuh, Kubernetes, Security, DevSecOps, Homelab","wordCount":3488,"timeRequired":"PT18M","articleBody":"1. The Orange Tile A few weeks ago I had what I&#39;d call a &quot;wait, what?&quot; moment. I was looking at the Wazuh Vulnerability Detection dashboard and saw an entry flagged in orange. Not red — orange. I nearly scrolled past it. CVSS 7.8. Local privilege escalation on the kernel version running on the hypervisors. The hosts hadn&#39;t been patched in a while because &quot;they&#39;re not exposed.&quot; Wrong mental model. A hypervisor running 6+ VMs is the most consequential machine in the environment. If you pop a hypervisor, you own every VM on it. The package had been installed months earlier as a dependency for something since deleted. It was just sitting there. The fix was two commands and a reboot. That orange tile is what this post is about — not the tile itself, but how to build the system that shows it to you. This is a walkthrough of deploying Wazuh on a 6-node RKE2 cluster on Proxmox, connecting 10 hosts as agents, and what actually came out of it. No synthetic alerts, no sample data — real findings from a real lab. We&#39;ll also look at four incidents from a previous job that this tool would have caught. Names and companies left out, for everyone&#39;s peace of mind. 2. What is Wazuh? Wazuh is an open-source security monitoring platform. It has four main components: Component Role Manager Rule engine, alert processor, agent coordinator Indexer OpenSearch cluster — stores all events and alerts Dashboard Web UI built on OpenSearch Dashboards Agent Lightweight process installed on each monitored host The manager is the brain. Agents connect to it, send their log data and syscall events, and the manager runs rules against everything in real time. Enriched alerts go to the indexer, and the dashboard queries the indexer to show you what&#39;s happening. The key capabilities: File Integrity Monitoring (FIM): watches directories with inotify and alerts on any file create/modify/delete, with SHA256 before/after, owner, and permissions. Vulnerability Detection: pulls NVD CVE feeds and correlates them against every agent&#39;s installed package list automatically. Security Configuration Assessment (SCA): runs CIS benchmark checks on each agent and scores every control pass/fail. System inventory (Syscollector): lists processes, packages, open ports, and users on every agent. Active response: takes action automatically — like blocking an IP in the firewall — when a rule fires. Compliance mapping: maps alerts to PCI DSS, GDPR, HIPAA, NIST 800-53, and MITRE ATT&amp;CK. Think of it as a security guard who never sleeps, never takes chai breaks, and writes everything down. Overview with 10 active agents after a few days of data collection. The 145 high-severity events are what I actually care about day-to-day. 3. Why Put It on a Homelab? I run a home lab partly for learning and partly because I teach DevOps and want to show students real tools under real conditions, not screenshots from vendor marketing. I&#39;d been meaning to set up a SIEM for the lab for a while, and Wazuh kept coming up as the open-source option worth running. The other reason: you don&#39;t want to learn a security tool for the first time during a real incident. A homelab is where you get to break things on purpose, make configuration mistakes without consequences, and actually understand what the alerts mean before you depend on them. Short version: I didn&#39;t just want to know how to deploy it. I wanted to know what it catches. 4. Architecture Here&#39;s how the setup looks on my cluster. ┌─────────────────────────────────────────────────────────────────────────┐ │ WIREGUARD VPN (192.168.x.x) │ │ │ │ ┌──────────────────────────────────────────────────────────────────┐ │ │ │ KUBERNETES CLUSTER (RKE2) │ │ │ │ │ │ │ │ ┌─────────────────────────────────────────────────────────────┐ │ │ │ │ │ WAZUH NAMESPACE │ │ │ │ │ │ │ │ │ │ │ │ ┌──────────────────┐ ┌────────────────────────────────┐ │ │ │ │ │ │ │ wazuh-manager │ │ wazuh-indexer │ │ │ │ │ │ │ │ ───────────── │ │ ────────────────────────── │ │ │ │ │ │ │ │ master-0 (1x) │───▶│ indexer-0 (OpenSearch) │ │ │ │ │ │ │ │ worker-0 (2x) │ │ indexer-1 (OpenSearch) │ │ │ │ │ │ │ │ │ │ indexer-2 (OpenSearch) │ │ │ │ │ │ │ │ Longhorn PVCs: │ │ │ │ │ │ │ │ │ │ 30Gi (master) │ │ Longhorn PVCs: 20Gi each │ │ │ │ │ │ │ │ 2Gi (workers) │ └────────────────────────────────┘ │ │ │ │ │ │ └──────────────────┘ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ ▼ ▼ │ │ │ │ │ │ ┌──────────────────────────────────────────────────────┐ │ │ │ │ │ │ │ wazuh-dashboard (1x) │ │ │ │ │ │ │ │ ClusterIP svc → nginx ingress │ │ │ │ │ │ │ └──────────────────────────────────────────────────────┘ │ │ │ │ │ │ │ │ │ │ │ │ ┌──────────────────────────────────────────────────────┐ │ │ │ │ │ │ │ MetalLB LoadBalancer (192.168.50.101) │ │ │ │ │ │ │ │ :1514 agent events :1515 enrollment :55000 API │ │ │ │ │ │ │ └──────────────────────────────────────────────────────┘ │ │ │ │ │ └─────────────────────────────────────────────────────────────┘ │ │ │ │ │ │","publisher":{"@type":"Person","name":"Roshan Nagekar"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://iamrawtion.github.io/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://iamrawtion.github.io/blog.html"},{"@type":"ListItem","position":3,"name":"Security","item":"https://iamrawtion.github.io/categories/security.html"},{"@type":"ListItem","position":4,"name":"Deploying Wazuh on Kubernetes: A Home Lab Security Platform That Actually Catches Things","item":"https://iamrawtion.github.io/blogs/wazuh-on-kubernetes.html"}]}</script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-0HYR51YD9W"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0HYR51YD9W');</script>
+</head>
+<body>
+  <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme"><span>☀️</span></button>
+  <div class="terminal-nav">
+    <div class="container">
+      <div class="terminal-header">
+        <div class="terminal-buttons">
+          <span class="terminal-button close"></span>
+          <span class="terminal-button minimize"></span>
+          <span class="terminal-button maximize"></span>
+        </div>
+        <div class="terminal-title">roshan@blog:~$</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-toggle" id="nav-toggle">
+      <span></span><span></span><span></span>
+    </div>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="../index.html#home"><i class="fas fa-home"></i> <span>Home</span></a></li>
+      <li><a href="../about.html"><i class="fas fa-user"></i> <span>About</span></a></li>
+      <li><a href="../index.html#experience"><i class="fas fa-briefcase"></i> <span>Experience</span></a></li>
+      <li><a href="../index.html#skills"><i class="fas fa-code"></i> <span>Skills</span></a></li>
+      <li><a href="../blog.html"><i class="fas fa-blog"></i> <span>Blog</span></a></li>
+      <li><a href="../consulting.html"><i class="fas fa-handshake"></i> <span>Hire Me</span></a></li>
+      <li><a href="../index.html#contact"><i class="fas fa-envelope"></i> <span>Contact</span></a></li>
+    </ul>
+  </nav>
+  <main class="blog-post-page" style="margin-top:80px; padding: 2rem 0;">
+    <div class="container" style="max-width:860px;">
+      <nav aria-label="breadcrumb" style="margin-bottom:1.5rem; font-size:0.85rem; color:var(--text-color);">
+        <a href="../index.html" style="color:var(--primary-color);">Home</a>
+        <span style="margin:0 0.4rem; opacity:0.5;">›</span>
+        <a href="../blog.html" style="color:var(--primary-color);">Blog</a>
+        <span style="margin:0 0.4rem; opacity:0.5;">›</span>
+        <a href="../categories/security.html" style="color:var(--primary-color);">Security</a>
+        <span style="margin:0 0.4rem; opacity:0.5;">›</span>
+        <span style="color:var(--text-color);">Deploying Wazuh on Kubernetes: A Home Lab Security Platform That Actually Catches Things</span>
+      </nav>
+      <article>
+        <header style="margin-bottom:2rem;">
+          <div style="margin-bottom:0.75rem;">
+            <a href="../categories/security.html" style="color:var(--accent-color); font-size:0.85rem; font-family:monospace; text-decoration:none;">Security</a>
+            <a href="../tags/wazuh.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">Wazuh</a><a href="../tags/kubernetes.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">Kubernetes</a><a href="../tags/security.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">Security</a><a href="../tags/devsecops.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">DevSecOps</a><a href="../tags/homelab.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">Homelab</a>
+          </div>
+          <h1 style="color:var(--heading-color); font-size:2rem; line-height:1.3; margin-bottom:0.75rem;">Deploying Wazuh on Kubernetes: A Home Lab Security Platform That Actually Catches Things</h1>
+          <p style="color:var(--text-color); font-size:0.9rem;">
+            <i class="fas fa-calendar" style="color:var(--primary-color);"></i>
+            <time datetime="2026-12-19">December 19, 2026</time>
+            &nbsp;·&nbsp;
+            <i class="fas fa-user" style="color:var(--primary-color);"></i>
+            Roshan Nagekar
+            &nbsp;·&nbsp;
+            <i class="fas fa-clock" style="color:var(--primary-color);"></i>
+            18 min read
+          </p>
+        </header>
+        
+    <nav aria-label="Table of contents" style="margin-bottom:2rem; padding:1.25rem 1.5rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; font-size:0.9rem;">
+      <p style="color:var(--text-color); font-size:0.78rem; font-family:monospace; margin:0 0 0.75rem; opacity:0.7;">TABLE OF CONTENTS</p>
+      <ol style="margin:0; padding-left:1.25rem; color:var(--text-color);">
+        <li style="margin-bottom:0.35rem;"><a href="#1-the-orange-tile" style="color:var(--primary-color); text-decoration:none;">1. The Orange Tile</a></li><li style="margin-bottom:0.35rem;"><a href="#2-what-is-wazuh" style="color:var(--primary-color); text-decoration:none;">2. What is Wazuh?</a></li><li style="margin-bottom:0.35rem;"><a href="#3-why-put-it-on-a-homelab" style="color:var(--primary-color); text-decoration:none;">3. Why Put It on a Homelab?</a></li><li style="margin-bottom:0.35rem;"><a href="#4-architecture" style="color:var(--primary-color); text-decoration:none;">4. Architecture</a></li><li style="margin-bottom:0.35rem;"><a href="#5-prerequisites" style="color:var(--primary-color); text-decoration:none;">5. Prerequisites</a></li><li style="margin-bottom:0.35rem;"><a href="#6-deploying-wazuh" style="color:var(--primary-color); text-decoration:none;">6. Deploying Wazuh</a></li><li style="margin-bottom:0.35rem; margin-left:1rem;"><a href="#6-1-getting-the-manifests" style="color:var(--primary-color); text-decoration:none;">6.1 Getting the manifests</a></li><li style="margin-bottom:0.35rem; margin-left:1rem;"><a href="#6-2-certificates" style="color:var(--primary-color); text-decoration:none;">6.2 Certificates</a></li><li style="margin-bottom:0.35rem; margin-left:1rem;"><a href="#6-3-configuration-changes" style="color:var(--primary-color); text-decoration:none;">6.3 Configuration changes</a></li><li style="margin-bottom:0.35rem; margin-left:1rem;"><a href="#6-4-bringing-it-up" style="color:var(--primary-color); text-decoration:none;">6.4 Bringing it up</a></li><li style="margin-bottom:0.35rem; margin-left:1rem;"><a href="#6-5-first-login" style="color:var(--primary-color); text-decoration:none;">6.5 First login</a></li><li style="margin-bottom:0.35rem;"><a href="#7-enrolling-agents" style="color:var(--primary-color); text-decoration:none;">7. Enrolling Agents</a></li><li style="margin-bottom:0.35rem;"><a href="#8-taking-the-dashboard-for-a-spin" style="color:var(--primary-color); text-decoration:none;">8. Taking the Dashboard for a Spin</a></li><li style="margin-bottom:0.35rem;"><a href="#9-four-incidents-and-how-wazuh-would-have-helped" style="color:var(--primary-color); text-decoration:none;">9. Four Incidents, and How Wazuh Would Have Helped</a></li><li style="margin-bottom:0.35rem; margin-left:1rem;"><a href="#9-1-the-ghost-who-still-worked-here" style="color:var(--primary-color); text-decoration:none;">9.1 The Ghost Who Still Worked Here</a></li><li style="margin-bottom:0.35rem; margin-left:1rem;"><a href="#9-2-rocket-singh-and-the-video-server" style="color:var(--primary-color); text-decoration:none;">9.2 Rocket Singh and the Video Server</a></li><li style="margin-bottom:0.35rem; margin-left:1rem;"><a href="#9-3-the-nigerian-client-who-wasn-39-t" style="color:var(--primary-color); text-decoration:none;">9.3 The Nigerian Client Who Wasn&amp;#39;t</a></li><li style="margin-bottom:0.35rem; margin-left:1rem;"><a href="#9-4-back-to-orange-severity-is-not-a-design-choice" style="color:var(--primary-color); text-decoration:none;">9.4 Back to Orange: Severity Is Not a Design Choice</a></li><li style="margin-bottom:0.35rem;"><a href="#10-gotchas-from-my-deployment" style="color:var(--primary-color); text-decoration:none;">10. Gotchas from My Deployment</a></li><li style="margin-bottom:0.35rem;"><a href="#11-what-39-s-next" style="color:var(--primary-color); text-decoration:none;">11. What&amp;#39;s Next</a></li><li style="margin-bottom:0.35rem;"><a href="#12-wrapping-up" style="color:var(--primary-color); text-decoration:none;">12. Wrapping Up</a></li>
+      </ol>
+    </nav>
+        <div class="blog-post-content markdown-body">
+          <h2 id="1-the-orange-tile">1. The Orange Tile</h2>
+<p>A few weeks ago I had what I&#39;d call a &quot;wait, what?&quot; moment. I was looking at the Wazuh Vulnerability Detection dashboard and saw an entry flagged in orange. Not red — orange. I nearly scrolled past it.</p>
+<p>CVSS 7.8. Local privilege escalation on the kernel version running on the hypervisors. The hosts hadn&#39;t been patched in a while because &quot;they&#39;re not exposed.&quot; Wrong mental model. A hypervisor running 6+ VMs is the most consequential machine in the environment. If you pop a hypervisor, you own every VM on it.</p>
+<p>The package had been installed months earlier as a dependency for something since deleted. It was just sitting there. The fix was two commands and a reboot.</p>
+<p>That orange tile is what this post is about — not the tile itself, but how to build the system that shows it to you. This is a walkthrough of deploying Wazuh on a 6-node RKE2 cluster on Proxmox, connecting 10 hosts as agents, and what actually came out of it. No synthetic alerts, no sample data — real findings from a real lab.</p>
+<p>We&#39;ll also look at four incidents from a previous job that this tool would have caught. Names and companies left out, for everyone&#39;s peace of mind.</p>
+<hr>
+<h2 id="2-what-is-wazuh">2. What is Wazuh?</h2>
+<p>Wazuh is an open-source security monitoring platform. It has four main components:</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Manager</strong></td>
+<td>Rule engine, alert processor, agent coordinator</td>
+</tr>
+<tr>
+<td><strong>Indexer</strong></td>
+<td>OpenSearch cluster — stores all events and alerts</td>
+</tr>
+<tr>
+<td><strong>Dashboard</strong></td>
+<td>Web UI built on OpenSearch Dashboards</td>
+</tr>
+<tr>
+<td><strong>Agent</strong></td>
+<td>Lightweight process installed on each monitored host</td>
+</tr>
+</tbody></table>
+<p>The manager is the brain. Agents connect to it, send their log data and syscall events, and the manager runs rules against everything in real time. Enriched alerts go to the indexer, and the dashboard queries the indexer to show you what&#39;s happening.</p>
+<p>The key capabilities:</p>
+<ul>
+<li><strong>File Integrity Monitoring (FIM):</strong> watches directories with inotify and alerts on any file create/modify/delete, with SHA256 before/after, owner, and permissions.</li>
+<li><strong>Vulnerability Detection:</strong> pulls NVD CVE feeds and correlates them against every agent&#39;s installed package list automatically.</li>
+<li><strong>Security Configuration Assessment (SCA):</strong> runs CIS benchmark checks on each agent and scores every control pass/fail.</li>
+<li><strong>System inventory (Syscollector):</strong> lists processes, packages, open ports, and users on every agent.</li>
+<li><strong>Active response:</strong> takes action automatically — like blocking an IP in the firewall — when a rule fires.</li>
+<li><strong>Compliance mapping:</strong> maps alerts to PCI DSS, GDPR, HIPAA, NIST 800-53, and MITRE ATT&amp;CK.</li>
+</ul>
+<p>Think of it as a security guard who never sleeps, never takes chai breaks, and writes everything down.</p>
+<p><img loading="lazy" src="/images/blog-images/wazuh-on-kubernetes/1.png" alt="Wazuh overview dashboard showing 10 active agents, security event counts by severity">
+<em>Overview with 10 active agents after a few days of data collection. The 145 high-severity events are what I actually care about day-to-day.</em></p>
+<hr>
+<h2 id="3-why-put-it-on-a-homelab">3. Why Put It on a Homelab?</h2>
+<p>I run a home lab partly for learning and partly because I teach DevOps and want to show students real tools under real conditions, not screenshots from vendor marketing. I&#39;d been meaning to set up a SIEM for the lab for a while, and Wazuh kept coming up as the open-source option worth running.</p>
+<p>The other reason: you don&#39;t want to learn a security tool for the first time during a real incident. A homelab is where you get to break things on purpose, make configuration mistakes without consequences, and actually understand what the alerts mean before you depend on them.</p>
+<p>Short version: I didn&#39;t just want to know how to deploy it. I wanted to know what it catches.</p>
+<hr>
+<h2 id="4-architecture">4. Architecture</h2>
+<p>Here&#39;s how the setup looks on my cluster.</p>
+<pre><code>┌─────────────────────────────────────────────────────────────────────────┐
+│                        WIREGUARD VPN (192.168.x.x)                      │
+│                                                                          │
+│  ┌──────────────────────────────────────────────────────────────────┐   │
+│  │                    KUBERNETES CLUSTER (RKE2)                      │   │
+│  │                                                                   │   │
+│  │  ┌─────────────────────────────────────────────────────────────┐ │   │
+│  │  │                   WAZUH NAMESPACE                            │ │   │
+│  │  │                                                              │ │   │
+│  │  │  ┌──────────────────┐    ┌────────────────────────────────┐ │ │   │
+│  │  │  │  wazuh-manager   │    │        wazuh-indexer           │ │ │   │
+│  │  │  │  ─────────────   │    │  ──────────────────────────    │ │ │   │
+│  │  │  │  master-0 (1x)   │───▶│  indexer-0  (OpenSearch)      │ │ │   │
+│  │  │  │  worker-0 (2x)   │    │  indexer-1  (OpenSearch)      │ │ │   │
+│  │  │  │                  │    │  indexer-2  (OpenSearch)      │ │ │   │
+│  │  │  │  Longhorn PVCs:  │    │                                │ │ │   │
+│  │  │  │  30Gi (master)   │    │  Longhorn PVCs: 20Gi each     │ │ │   │
+│  │  │  │  2Gi (workers)   │    └────────────────────────────────┘ │ │   │
+│  │  │  └──────────────────┘               │                        │ │   │
+│  │  │          │                          │                        │ │   │
+│  │  │          ▼                          ▼                        │ │   │
+│  │  │  ┌──────────────────────────────────────────────────────┐   │ │   │
+│  │  │  │               wazuh-dashboard (1x)                   │   │ │   │
+│  │  │  │               ClusterIP svc → nginx ingress          │   │ │   │
+│  │  │  └──────────────────────────────────────────────────────┘   │ │   │
+│  │  │                                                              │ │   │
+│  │  │  ┌──────────────────────────────────────────────────────┐   │ │   │
+│  │  │  │  MetalLB LoadBalancer (192.168.50.101)                │   │ │   │
+│  │  │  │  :1514 agent events  :1515 enrollment  :55000 API    │   │ │   │
+│  │  │  └──────────────────────────────────────────────────────┘   │ │   │
+│  │  └─────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                   │   │
+│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐           │   │
+│  │  │   master1    │  │   master2    │  │   master3    │           │   │
+│  │  │192.168.100.9 │  │192.168.100.10│  │192.168.100.11│           │   │
+│  │  └──────────────┘  └──────────────┘  └──────────────┘           │   │
+│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐           │   │
+│  │  │    node1     │  │    node2     │  │    node3     │           │   │
+│  │  │192.168.100.5 │  │192.168.100.6 │  │192.168.100.7 │           │   │
+│  │  └──────────────┘  └──────────────┘  └──────────────┘           │   │
+│  └──────────────────────────────────────────────────────────────────┘   │
+│                                                                          │
+│  ┌──────────────────────────────────────────────────────────────────┐   │
+│  │                 PROXMOX HYPERVISORS                               │   │
+│  │  c1 (192.168.100.2)  c2 (192.168.100.3)  c3 (192.168.100.4)    │   │
+│  │  hosts node1+master1  hosts node2+master2  hosts node3+master3  │   │
+│  └──────────────────────────────────────────────────────────────────┘   │
+│                                                                          │
+│  ┌──────────────────────────────────────────────────────────────────┐   │
+│  │  GATEWAY (192.168.100.1)                                          │   │
+│  │  WireGuard router · Nginx Proxy Manager · Uptime Kuma            │   │
+│  └──────────────────────────────────────────────────────────────────┘   │
+│                                                                          │
+│  WAZUH AGENTS (all 10 hosts above run wazuh-agent v4.14.11)             │
+│  Groups: k8s-masters (3) · k8s-workers (3) · proxmox-hypervisors (3)   │
+│          gateway (1)                                                     │
+│                                                                          │
+│  AWS CLOUDTRAIL → S3 → manager aws-s3 wodle → indexer                  │
+└─────────────────────────────────────────────────────────────────────────┘
+</code></pre>
+<p>The cluster is a 3-master 3-worker RKE2 setup running on Proxmox, with a separate gateway host doing WireGuard routing and reverse proxying. The Wazuh dashboard is exposed through nginx ingress → Nginx Proxy Manager on the gateway, DNS-only inside the VPN — never reachable from the open internet.</p>
+<p>The manager runs in a master/worker cluster inside the <code>wazuh</code> namespace. The indexer is a 3-node OpenSearch cluster backed by Longhorn persistent volumes. Agents run on every host — K8s nodes, Proxmox hypervisors, and the gateway.</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Replicas</th>
+<th>Storage</th>
+<th>Resources</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Manager Master</td>
+<td>1</td>
+<td>30Gi Longhorn</td>
+<td>500m–1000m CPU / 512Mi–2Gi RAM</td>
+</tr>
+<tr>
+<td>Manager Worker</td>
+<td>2</td>
+<td>2Gi Longhorn each</td>
+<td>250m–500m CPU / 256Mi–1Gi RAM</td>
+</tr>
+<tr>
+<td>Indexer (OpenSearch)</td>
+<td>3</td>
+<td>20Gi Longhorn each</td>
+<td>500m–2000m CPU / 2Gi–4Gi RAM</td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td>1</td>
+<td>—</td>
+<td>250m–500m CPU / 512Mi–1Gi RAM</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="5-prerequisites">5. Prerequisites</h2>
+<p><strong>Hardware (what this runs on):</strong></p>
+<ul>
+<li>3 control plane VMs: 2 vCPU, 4GB RAM each (Proxmox, Ubuntu 22.04)</li>
+<li>3 worker VMs: 4 vCPU, 8GB RAM each (Proxmox, Ubuntu 22.04)</li>
+<li>3 Proxmox hypervisors: physical hosts, Debian-based</li>
+<li>1 gateway VM: 2 vCPU, 2GB RAM</li>
+</ul>
+<p><strong>Cluster:</strong> RKE2 v1.32, Longhorn storage, MetalLB, Calico CNI, nginx ingress</p>
+<p><strong>Tools:</strong> <code>kubectl</code>, <code>kustomize</code>, <code>docker</code> (for cert generation), <code>openssl</code></p>
+<blockquote>
+<p><strong>Heads-up:</strong> The indexer needs at least 2Gi RAM per node or it OOMKills on startup. The manager master needs at least <strong>30Gi</strong> of storage — the Wazuh 4.14 vulnerability scanner decompresses its CVE feed database to ~11G, then the content-updater downloads incremental updates alongside it (~8G staging). The upstream default of 5Gi will fill up and kill the scanner every time it tries to run. We hit this three times before settling on 30Gi.</p>
+</blockquote>
+<hr>
+<h2 id="6-deploying-wazuh">6. Deploying Wazuh</h2>
+<h3 id="6-1-getting-the-manifests">6.1 Getting the manifests</h3>
+<p>Wazuh doesn&#39;t publish a working Helm chart — the official Helm repo returns 403. Use their official Kubernetes manifests with a Kustomize overlay:</p>
+<pre><code class="language-bash">git clone https://github.com/wazuh/wazuh-kubernetes.git
+cp -r wazuh-kubernetes/wazuh devops-tools/v4c/wazuh/upstream-base
+</code></pre>
+<h3 id="6-2-certificates">6.2 Certificates</h3>
+<pre><code class="language-bash">cd devops-tools/v4c/wazuh
+mkdir -p certs/indexer_cluster certs/dashboard_http
+
+docker run --rm -v $(pwd)/certs:/certs wazuh/wazuh-certs-generator:0.0.2 \
+  --config /certs/config.yml
+
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+  -keyout certs/dashboard_http/key.pem \
+  -out certs/dashboard_http/cert.pem \
+  -subj &quot;/CN=wazuh-dashboard&quot;
+</code></pre>
+<p>Add private keys to <code>.gitignore</code>:</p>
+<pre><code>certs/indexer_cluster/*-key.pem
+certs/dashboard_http/key.pem
+</code></pre>
+<h3 id="6-3-configuration-changes">6.3 Configuration changes</h3>
+<p>The Kustomize overlay applies eight patches — storage class (Longhorn), resource limits, MetalLB service for agents, enrollment password, ossec.conf overrides, dashboard ClusterIP downgrade, and AWS credentials mount.</p>
+<p>Key <code>ossec.conf</code> sections to get right:</p>
+<pre><code class="language-xml">&lt;vulnerability-detection&gt;
+  &lt;enabled&gt;yes&lt;/enabled&gt;
+  &lt;index-status&gt;yes&lt;/index-status&gt;
+  &lt;feed-update-interval&gt;60m&lt;/feed-update-interval&gt;
+&lt;/vulnerability-detection&gt;
+
+&lt;!-- This block is REQUIRED for vulnerability scanning in Wazuh 4.9+.
+     Without it the scanner starts and immediately exits with no useful error. --&gt;
+&lt;indexer&gt;
+  &lt;enabled&gt;yes&lt;/enabled&gt;
+  &lt;hosts&gt;
+    &lt;host&gt;https://indexer:9200&lt;/host&gt;
+  &lt;/hosts&gt;
+  &lt;ssl&gt;
+    &lt;certificate_authorities&gt;
+      &lt;ca&gt;/etc/ssl/root-ca.pem&lt;/ca&gt;
+    &lt;/certificate_authorities&gt;
+    &lt;certificate&gt;/etc/ssl/filebeat.pem&lt;/certificate&gt;
+    &lt;key&gt;/etc/ssl/filebeat.key&lt;/key&gt;
+  &lt;/ssl&gt;
+&lt;/indexer&gt;
+
+&lt;active-response&gt;
+  &lt;command&gt;firewall-drop&lt;/command&gt;
+  &lt;location&gt;local&lt;/location&gt;
+  &lt;rules_id&gt;5763&lt;/rules_id&gt;
+  &lt;timeout&gt;600&lt;/timeout&gt;
+&lt;/active-response&gt;
+</code></pre>
+<h3 id="6-4-bringing-it-up">6.4 Bringing it up</h3>
+<pre><code class="language-bash">kubectl apply -f devops-tools/v4c/wazuh/wazuh-namespace.yaml
+kubectl apply -k devops-tools/v4c/wazuh/
+</code></pre>
+<p>Watch pods come up — the indexer takes ~3 minutes for OpenSearch to elect a primary:</p>
+<pre><code class="language-bash">kubectl get pods -n wazuh -w
+</code></pre>
+<p>Expected final state:</p>
+<pre><code>wazuh-dashboard-xxxxx          1/1   Running
+wazuh-indexer-0                1/1   Running
+wazuh-indexer-1                1/1   Running
+wazuh-indexer-2                1/1   Running
+wazuh-manager-master-0         1/1   Running
+wazuh-manager-worker-0         1/1   Running
+wazuh-manager-worker-1         1/1   Running
+</code></pre>
+<h3 id="6-5-first-login">6.5 First login</h3>
+<p>Default credentials are <code>admin</code> / <code>SecretPassword</code>. Change both immediately — the admin password is used by the manager&#39;s filebeat process to write alerts to the indexer, so update the relevant secrets and restart pods after changing.</p>
+<p><img loading="lazy" src="/images/blog-images/wazuh-on-kubernetes/1.png" alt="Wazuh overview dashboard showing active agents and alert counts"></p>
+<hr>
+<h2 id="7-enrolling-agents">7. Enrolling Agents</h2>
+<p>Create agent groups before installing agents, or they&#39;ll loop on <code>Invalid group: k8s-masters. Unable to add agent</code>:</p>
+<pre><code class="language-bash">kubectl exec -n wazuh wazuh-manager-master-0 -- bash -c &#39;
+TOKEN=$(curl -sk -X POST https://localhost:55000/security/user/authenticate \
+  -u wazuh-wui:&quot;MyS3cr37P450r.*-&quot; | python3 -c &quot;import sys,json; print(json.load(sys.stdin)[\&quot;data\&quot;][\&quot;token\&quot;])&quot;)
+for group in k8s-masters k8s-workers proxmox-hypervisors gateway; do
+  curl -sk -X POST &quot;https://localhost:55000/groups&quot; \
+    -H &quot;Authorization: Bearer $TOKEN&quot; \
+    -H &quot;Content-Type: application/json&quot; \
+    -d &quot;{\&quot;group_id\&quot;: \&quot;$group\&quot;}&quot; | python3 -c &quot;import sys,json; d=json.load(sys.stdin); print(d[\&quot;message\&quot;])&quot;
+done
+&#39;
+</code></pre>
+<p>Install agent on Ubuntu hosts:</p>
+<pre><code class="language-bash">curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | \
+  gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import &amp;&amp; \
+  chmod 644 /usr/share/keyrings/wazuh.gpg
+
+echo &quot;deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main&quot; | \
+  tee /etc/apt/sources.list.d/wazuh.list
+
+apt-get update
+
+WAZUH_MANAGER=&quot;192.168.50.101&quot; \
+WAZUH_AGENT_GROUP=&quot;k8s-masters&quot; \
+WAZUH_REGISTRATION_PASSWORD=&quot;YourEnrollmentPassword&quot; \
+apt-get install -y wazuh-agent
+
+systemctl daemon-reload &amp;&amp; systemctl enable --now wazuh-agent
+</code></pre>
+<p>After enrollment, all agents appear in the dashboard:</p>
+<p><img loading="lazy" src="/images/blog-images/wazuh-on-kubernetes/2.png" alt="Wazuh endpoints list showing all 10 agents active across 4 groups">
+<em>All 10 agents active. Groups let you apply different policies per host tier.</em></p>
+<hr>
+<h2 id="8-taking-the-dashboard-for-a-spin">8. Taking the Dashboard for a Spin</h2>
+<p><strong>Threat Hunting</strong> is the primary working view. Everything that fires a rule ends up here, tagged with MITRE ATT&amp;CK technique, agent, severity, and rule group.</p>
+<p><img loading="lazy" src="/images/blog-images/wazuh-on-kubernetes/3.png" alt="Threat Hunting dashboard showing 2754 total alerts, 145 at level 12+, MITRE ATT&amp;CK wheel">
+<em>2,754 total alerts across 24 hours. The MITRE wheel on the right shows which attack tactics have fired.</em></p>
+<p><strong>Vulnerability Detection</strong> after the first full CVE scan:</p>
+<p><img loading="lazy" src="/images/blog-images/wazuh-on-kubernetes/16.png" alt="Vulnerability Detection dashboard — 67 Critical, 2359 High, 5176 Medium across agents">
+<em>67 Critical, 2,359 High on the first scan. ImageMagick appearing in the top packages was a surprise — installed for a one-off task months ago and never removed.</em></p>
+<p><strong>SCA / CIS Benchmark</strong> scores every agent automatically:</p>
+<p><img loading="lazy" src="/images/blog-images/wazuh-on-kubernetes/6.png" alt="SCA: CIS Ubuntu 24.04 LTS Benchmark — 48% score, 119 passed, 125 failed out of 279 checks">
+<em>48% on the first run — not great, but every Failed line is a specific, actionable remediation.</em></p>
+<p><strong>MITRE ATT&amp;CK</strong> view per agent:</p>
+<p><img loading="lazy" src="/images/blog-images/wazuh-on-kubernetes/7.png" alt="MITRE ATT&amp;CK dashboard showing Defense Evasion, Initial Access, Persistence, Privilege Escalation"></p>
+<p><strong>Compliance dashboards</strong> — PCI DSS, GDPR, HIPAA, NIST 800-53, TSC — all built in, no configuration required:</p>
+<p><img loading="lazy" src="/images/blog-images/wazuh-on-kubernetes/8.png" alt="PCI DSS compliance dashboard"></p>
+<p><img loading="lazy" src="/images/blog-images/wazuh-on-kubernetes/11.png" alt="NIST 800-53 dashboard — 297 total alerts, top requirements CM.1 and AU.14"></p>
+<p><strong>File Integrity Monitoring</strong> — a CNI cert rotation across all K8s nodes at once:</p>
+<p><img loading="lazy" src="/images/blog-images/wazuh-on-kubernetes/15.png" alt="FIM Events showing integrity checksum changed on /etc/cni/net.d/calico-kubeconfig across all K8s nodes within 15 seconds">
+<em>Six hits in 15 seconds, all the same file. Simultaneity made it obviously automated. The same mechanism catches targeted changes just as reliably.</em></p>
+<hr>
+<h2 id="9-four-incidents-and-how-wazuh-would-have-helped">9. Four Incidents, and How Wazuh Would Have Helped</h2>
+<p>The setup is the easy part. The real question is: what would this tool have done for me back when things went wrong?</p>
+<p>Here are four stories from a previous job. Names and companies left out, for everyone&#39;s peace of mind.</p>
+<hr>
+<h3 id="9-1-the-ghost-who-still-worked-here">9.1 The Ghost Who Still Worked Here</h3>
+<p>One day we spotted a process running on a server. Nobody knew what it was.</p>
+<p>So we checked the owner. It belonged to a guy who had left the company <strong>five or six years earlier</strong>.</p>
+<p>For a minute it felt like a horror film. Ex-employee, still logged in, years later? We started digging.</p>
+<p>The truth was boring and much worse. He had written some scripts long ago. Those scripts still ran under his user account. And our current employees were still running them, every day, without knowing whose name was on them.</p>
+<p>Nobody had hacked anything. We had just never cleaned up.</p>
+<p>We fixed it by moving the scripts to a proper <strong>system user</strong> and getting rid of the old account. But the lesson stayed: <strong>an account nobody owns is an account anybody can use.</strong></p>
+<p><strong>Where Wazuh fits:</strong></p>
+<ul>
+<li><strong>Syscollector</strong> keeps an inventory of processes and the users running them on every agent. A process owned by a user who shouldn&#39;t exist is easy to spot.</li>
+<li><strong>Auth log rules</strong> flag logins and <code>sudo</code> use by accounts.</li>
+<li><strong>Custom rules</strong> can alert when a process runs as a user on a &quot;should be disabled&quot; list.</li>
+</ul>
+<hr>
+<h3 id="9-2-rocket-singh-and-the-video-server">9.2 Rocket Singh and the Video Server</h3>
+<p>We had more than a hundred servers. One of them was meant to process video.</p>
+<p>It wasn&#39;t processing any video. But its CPU was busy. Very busy.</p>
+<p>We looked closer and found an unknown process, plus GCC and other build tools that had no business sitting on a video box. One more layer down, we found it: a <strong>Bitcoin miner</strong>, happily turning our electricity bill into someone else&#39;s crypto.</p>
+<p>How did it get there? That server had been taken outside the VPN for some reason. Nobody ever put it back. An open door, left open for months.</p>
+<p>Some people said it might be an outsider. Others said maybe it was an insider doing a side business on company hardware. We never found out who. We killed the process and closed the door.</p>
+<p>Our CEO summed it up perfectly: &quot;Looks like we have a <strong>Rocket Singh</strong> in the company.&quot;</p>
+<p><em>(For readers outside India: in the 2009 Bollywood film</em> Rocket Singh: Salesman of the Year*, the hero quietly runs his own startup from inside his employer&#39;s office, using their phones, their desks and their customers. Our miner had the same business model.)*</p>
+<p><strong>Where Wazuh fits:</strong></p>
+<ul>
+<li><strong>Syscollector</strong> inventory shows unexpected processes and packages — like compilers on a production server.</li>
+<li><strong>Custom rules</strong> can alert on outbound connections to stratum mining pool endpoints. Rule 100007 in this lab matched exactly this pattern and fired in the first week.</li>
+<li><strong>SCA</strong> would have nagged about the exposed, unhardened server.</li>
+<li><strong>Vulnerability detection</strong> shows the holes someone might have used to get in.</li>
+</ul>
+<p><img loading="lazy" src="/images/blog-images/wazuh-on-kubernetes/14.png" alt="Threat Hunting filtered to local rule group — 113 total alerts, 93 at level 12 or above">
+<em>Custom rule alerts in Threat Hunting. Rule 100007 (crypto miner pattern) fired in the first week of running the lab.</em></p>
+<hr>
+<h3 id="9-3-the-nigerian-client-who-wasn-39-t">9.3 The Nigerian Client Who Wasn&#39;t</h3>
+<p>One day we noticed traffic hitting our servers from <strong>Nigeria</strong>. We had no customers there.</p>
+<p>The first instinct was simple: set up Fail2ban or a firewall rule and block it.</p>
+<p>Then someone remembered. The business team had been talking to a Nigerian client. Maybe the deal went through and nobody told the tech team. (If you&#39;ve worked in a company, you know this is not a wild theory.) Blocking a new paying client on day one is a great way to get invited to a long meeting.</p>
+<p>So we almost left it alone.</p>
+<p>Then we checked the timeline. The traffic had been coming in for <strong>more than a month</strong>. The talks with the client had started about <strong>one week</strong> earlier.</p>
+<p>The maths didn&#39;t work. This wasn&#39;t our new client. We blocked it.</p>
+<p>The lesson: <strong>context is good, but timestamps are better.</strong> Check how long something has been happening before deciding what it is.</p>
+<p><strong>Where Wazuh fits:</strong></p>
+<ul>
+<li><strong>GeoIP enrichment</strong> adds country and city to source IPs in every alert, so this pattern jumps out immediately.</li>
+<li><strong>Historical search</strong> in the indexer shows exactly when traffic from a location started. That would have answered our question in two minutes.</li>
+<li><strong>SSH and web server rules</strong> catch brute-force attempts and scanning.</li>
+<li><strong>Active response</strong> (<code>firewall-drop</code>) can block offending IPs automatically, with a timeout — so you don&#39;t lock out a real client forever.</li>
+</ul>
+<hr>
+<h3 id="9-4-back-to-orange-severity-is-not-a-design-choice">9.4 Back to Orange: Severity Is Not a Design Choice</h3>
+<p>Remember the orange tile from the opening?</p>
+<p>Wazuh gives every rule a <strong>level from 0 to 15</strong>. The dashboard groups these:</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Severity label</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1–3</td>
+<td>Low</td>
+</tr>
+<tr>
+<td>4–7</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>8–11</td>
+<td>High</td>
+</tr>
+<tr>
+<td>12–15</td>
+<td>Critical</td>
+</tr>
+</tbody></table>
+<p>The important bit: the severity comes from <strong>what happened</strong>, not from how anyone feels about it. Nobody gets to pick orange because red makes the quarterly review look bad.</p>
+<p>If an alert is genuinely noisy or overrated for your environment, the honest fix is to <strong>tune the rule</strong>, not to repaint it. Wazuh lets you override levels with local rules, and that change is written down, version-controlled, and explainable.</p>
+<pre><code class="language-xml">&lt;!-- Example: downgrade a noisy rule for your environment --&gt;
+&lt;group name=&quot;local,&quot;&gt;
+  &lt;rule id=&quot;100099&quot; level=&quot;5&quot; overwrite=&quot;yes&quot;&gt;
+    &lt;if_sid&gt;5503&lt;/if_sid&gt;
+    &lt;description&gt;PAM login success - downgraded for this environment&lt;/description&gt;
+  &lt;/rule&gt;
+&lt;/group&gt;
+</code></pre>
+<p>And no, there is no &quot;green&quot; option for critical. We checked.</p>
+<hr>
+<h2 id="10-gotchas-from-my-deployment">10. Gotchas from My Deployment</h2>
+<p><strong><code>&lt;ca_verification&gt;</code> in the wrong place.</strong> Not a valid element inside <code>&lt;active-response&gt;</code> — it belongs in <code>&lt;auth&gt;</code>. The manager pod shows Running but wazuh-analysisd refuses to start. Always check <code>/var/ossec/logs/ossec.log</code> first.</p>
+<p><strong>The <code>&lt;ruleset&gt;</code> block is mandatory for custom rules.</strong> Without it, only the built-in ruleset loads. Add <code>&lt;rule_dir&gt;etc/rules&lt;/rule_dir&gt;</code> pointing at the PVC-backed path.</p>
+<p><strong>The <code>&lt;indexer&gt;</code> block is required for vulnerability scanning.</strong> The <code>&lt;vulnerability-detection&gt;</code> block alone is not enough in Wazuh 4.9+. The scanner is a separate internal module that needs an explicit <code>&lt;indexer&gt;</code> block to connect to OpenSearch. Without it the module starts and immediately exits with <code>Missing enabled field</code> — no useful error, nothing in the logs pointing to the missing block.</p>
+<p><strong><code>discovery.seed_hosts</code> must list all indexer nodes.</strong> The upstream <code>opensearch.yml</code> only lists <code>wazuh-indexer-0.wazuh-indexer</code>. If indexer-0 restarts, it can&#39;t rediscover the cluster (<code>ERROR ClusterFormationFailure - no master nodes discovered</code>). Fix:</p>
+<pre><code class="language-yaml">discovery.seed_hosts:
+  - wazuh-indexer-0.wazuh-indexer
+  - wazuh-indexer-1.wazuh-indexer
+  - wazuh-indexer-2.wazuh-indexer
+</code></pre>
+<p><strong>Manager master PVC needs 30Gi minimum.</strong> Hit &quot;No space left on device&quot; three times — at 5Gi, 10Gi, and 20Gi — before settling on 30Gi.</p>
+<p><strong>AWS credentials mount at <code>/root/.aws/credentials</code>, not <code>/var/ossec/.aws/credentials</code>.</strong> The wazuh-modulesd process runs with <code>HOME=/root</code>. Not documented anywhere obvious.</p>
+<p><strong>Custom rules file path matters.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Backed by</th>
+<th>Survives pod restart?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/var/ossec/etc/rules/</code></td>
+<td>Longhorn PVC</td>
+<td>✅ Yes</td>
+</tr>
+<tr>
+<td><code>/var/ossec/ruleset/rules/</code></td>
+<td>Container overlay</td>
+<td>❌ No</td>
+</tr>
+</tbody></table>
+<p>The <code>PUT /rules/files/{filename}</code> API has a bug in 4.14.11 (<code>UnboundLocalError</code>). Use <code>kubectl cp</code> instead:</p>
+<pre><code class="language-bash">kubectl cp local_rules.xml wazuh/wazuh-manager-master-0:/var/ossec/etc/rules/local_rules.xml
+kubectl exec -n wazuh wazuh-manager-master-0 -- /var/ossec/bin/wazuh-analysisd -t 2&gt;&amp;1 | grep -v WARNING
+kubectl exec -n wazuh wazuh-manager-master-0 -- /var/ossec/bin/wazuh-control restart
+</code></pre>
+<hr>
+<h2 id="11-what-39-s-next">11. What&#39;s Next</h2>
+<ul>
+<li>Alerting to Discord for high-severity events</li>
+<li>More custom rules covering the incident patterns from Section 9</li>
+<li>Auto-enrollment for new lab VMs via provisioning hooks</li>
+<li>CloudTrail coverage expansion to all regions with rules for <code>DeleteTrail</code>, <code>StopLogging</code></li>
+<li>Using the lab in an upcoming DevSecOps module for students</li>
+</ul>
+<hr>
+<h2 id="12-wrapping-up">12. Wrapping Up</h2>
+<p>Every one of those four incidents had the same root cause. Not hackers. Not genius attackers. Just <strong>nobody was looking</strong>.</p>
+<p>A ghost account nobody cleaned up. A server nobody put back behind the VPN. Traffic nobody checked the history of. A critical finding somebody wanted in a softer colour.</p>
+<p>Wazuh won&#39;t fix your processes for you. But it makes it very hard to say &quot;we didn&#39;t know.&quot;</p>
+<p>And if anyone asks you to change the alert colour to orange, send them this post.</p>
+<hr>
+<p><strong>Repo:</strong> All manifests are at <code>devops-tools/v4c/wazuh/</code> in the <a href="https://github.com/vforeseetech/training-center">training-center repo</a>. The cert files (<code>*-key.pem</code>) are gitignored — regenerate from the cert generator container before redeploying.</p>
+
+        </div>
+        
+  <section style="margin-top:3rem; padding-top:2rem; border-top:1px solid #414868;">
+    <h3 style="color:var(--heading-color); margin-bottom:1.25rem; font-size:1.1rem;">Related Posts</h3>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem;">
+      
+      <a href="../blogs/php2shell-wordpress-webshell-homelab.html" style="display:block; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; transition:border-color 0.2s;">
+        <span style="color:var(--accent-color); font-size:0.75rem; font-family:monospace;">Security</span>
+        <p style="color:var(--heading-color); font-size:0.9rem; margin:0.4rem 0 0; line-height:1.4;">PHP2Shell: How a Simple File Editor Nearly Became a Backdoor Into Our Entire Lab</p>
+        <p style="color:var(--text-color); font-size:0.78rem; margin-top:0.4rem;">2026</p>
+      </a>
+      <a href="../blogs/cyber-scams-two-decades.html" style="display:block; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; transition:border-color 0.2s;">
+        <span style="color:var(--accent-color); font-size:0.75rem; font-family:monospace;">Security</span>
+        <p style="color:var(--heading-color); font-size:0.9rem; margin:0.4rem 0 0; line-height:1.4;">From a Million-Dollar Yahoo Lottery to AI Deepfakes: My Two Decades of Encounters with Cyber Scams</p>
+        <p style="color:var(--text-color); font-size:0.78rem; margin-top:0.4rem;">2026</p>
+      </a>
+      <a href="../blogs/credential-bleed-mcp-server-trust.html" style="display:block; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; transition:border-color 0.2s;">
+        <span style="color:var(--accent-color); font-size:0.75rem; font-family:monospace;">Security</span>
+        <p style="color:var(--heading-color); font-size:0.9rem; margin:0.4rem 0 0; line-height:1.4;">Credential bleed: what happens when your MCP server trusts the wrong thing</p>
+        <p style="color:var(--text-color); font-size:0.78rem; margin-top:0.4rem;">2026</p>
+      </a>
+    </div>
+  </section>
+        
+  <nav aria-label="Post navigation" style="margin-top:3rem; padding-top:2rem; border-top:1px solid #414868; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+    <span style="flex:1;"></span>
+    <a href="../blogs/roz-ka-commit-daily-github-streak.html" style="flex:1; min-width:160px; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; display:block; text-align:right;">
+      <span style="color:var(--text-color); font-size:0.75rem; opacity:0.7; display:block; margin-bottom:0.3rem;">Older →</span>
+      <span style="color:var(--heading-color); font-size:0.9rem; line-height:1.4;">Roz Ka Commit: A Daily GitHub Streak With My Students (and Me)</span>
+    </a>
+  </nav>
+        <footer style="margin-top:3rem; padding-top:2rem; border-top:1px solid #414868;">
+          <p style="color:var(--text-color); margin-bottom:1rem;">
+            Found this useful?
+            <a href="https://twitter.com/iamrawtion" target="_blank" style="color:var(--primary-color);">Share on Twitter</a>
+            &nbsp;·&nbsp;
+            <a href="../consulting.html" style="color:var(--primary-color);">Hire me for consulting</a>
+            &nbsp;·&nbsp;
+            <a href="../blog.html" style="color:var(--primary-color);">All posts</a>
+          </p>
+          <p style="color:var(--text-color); font-size:0.85rem;">
+            <a href="../index.html" style="color:var(--primary-color);">Home</a> ·
+            <a href="../index.html#experience" style="color:var(--primary-color);">Experience</a> ·
+            <a href="../index.html#skills" style="color:var(--primary-color);">Skills</a> ·
+            <a href="../consulting.html" style="color:var(--primary-color);">Consulting</a> ·
+            <a href="../blog.html" style="color:var(--primary-color);">Blog</a> ·
+            <a href="../index.html#contact" style="color:var(--primary-color);">Contact</a>
+          </p>
+        </footer>
+      </article>
+    </div>
+  </main>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <script>
+    const toggle = document.getElementById('nav-toggle');
+    const nav = document.getElementById('nav-links');
+    if (toggle) toggle.addEventListener('click', () => nav.classList.toggle('active'));
+  </script>
+  <script src="/theme-toggle.js"></script>
+</body>
+</html>
