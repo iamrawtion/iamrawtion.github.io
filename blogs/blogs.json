@@ -1,5 +1,15 @@
 [
   {
+    "title": "Deploying Wazuh on Kubernetes: A Home Lab Security Platform That Actually Catches Things",
+    "date": "2026-12-19",
+    "category": "Security",
+    "tags": ["Wazuh", "Kubernetes", "Security", "DevSecOps", "Homelab"],
+    "excerpt": "How I deployed Wazuh on a 6-node RKE2 cluster, connected 10 agents, and what it actually caught — plus four real incidents from a previous job that this tool would have surfaced.",
+    "author": "Roshan Nagekar",
+    "id": "wazuh-on-kubernetes",
+    "file": "wazuh-on-kubernetes.md"
+  },
+  {
     "title": "Roz Ka Commit: A Daily GitHub Streak With My Students (and Me)",
     "date": "2026-11-09",
     "category": "DevOps",
