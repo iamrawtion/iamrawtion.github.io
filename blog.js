@@ -26,6 +26,7 @@ class BlogManager {
 
             // Sort blogs by date (newest first)
             this.blogs.sort((a, b) => new Date(b.date) - new Date(a.date));
+            window.__blogPosts = this.blogs;
 
         } catch (error) {
             console.error('Error loading blogs:', error);
@@ -38,10 +39,10 @@ class BlogManager {
         const blogId = urlParams.get('post');
 
         if (blogId) {
-            this.showBlogPost(blogId);
-        } else {
-            this.showBlogList();
+            window.location.replace(`blogs/${blogId}.html`);
+            return;
         }
+        this.showBlogList();
     }
 
     showBlogList() {
@@ -51,24 +52,57 @@ class BlogManager {
             return;
         }
 
+        // Populate category filter dropdown once
+        const catSelect = document.getElementById('blog-category-filter');
+        if (catSelect && catSelect.options.length === 1) {
+            const cats = [...new Set(this.blogs.map(b => b.category))].sort();
+            cats.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c; opt.textContent = c;
+                catSelect.appendChild(opt);
+            });
+            catSelect.addEventListener('change', () => this.filterBlogs());
+        }
+
+        const searchInput = document.getElementById('blog-search');
+        if (searchInput) {
+            searchInput.addEventListener('input', () => this.filterBlogs());
+        }
+
+        this.filterBlogs();
+    }
+
+    filterBlogs() {
+        const container = document.getElementById('blog-grid');
+        const query = (document.getElementById('blog-search')?.value || '').toLowerCase().trim();
+        const cat = document.getElementById('blog-category-filter')?.value || '';
+        const countEl = document.getElementById('blog-result-count');
+
+        const filtered = this.blogs.filter(b => {
+            const matchesCat = !cat || b.category === cat;
+            const haystack = [b.title, b.excerpt, b.category, ...(b.tags || [])].join(' ').toLowerCase();
+            const matchesQuery = !query || haystack.includes(query);
+            return matchesCat && matchesQuery;
+        });
+
         container.innerHTML = '';
 
-        if (this.blogs.length === 0) {
+        if (filtered.length === 0) {
             container.innerHTML = `
                 <div style="text-align: center; padding: 3rem; grid-column: 1 / -1;">
                     <i class="fas fa-inbox" style="font-size: 3rem; color: var(--primary-color); margin-bottom: 1rem;"></i>
-                    <p style="color: var(--text-color); font-size: 1.2rem;">No blog posts found yet.</p>
-                    <p style="color: var(--text-color); opacity: 0.7;">Check back soon for new content!</p>
+                    <p style="color: var(--text-color); font-size: 1.2rem;">No posts match your search.</p>
                 </div>
             `;
-            return;
+        } else {
+            filtered.forEach(blog => container.appendChild(this.createBlogCard(blog)));
         }
 
-        console.log(`Rendering ${this.blogs.length} blog cards`);
-        this.blogs.forEach(blog => {
-            const card = this.createBlogCard(blog);
-            container.appendChild(card);
-        });
+        if (countEl) {
+            countEl.textContent = filtered.length === this.blogs.length
+                ? `${this.blogs.length} posts`
+                : `${filtered.length} of ${this.blogs.length} posts`;
+        }
     }
 
     createBlogCard(blog) {
@@ -142,6 +176,9 @@ class BlogManager {
             document.getElementById('blog-posts-section').style.display = 'none';
             document.getElementById('blog-post-view').style.display = 'block';
 
+            // Update page meta for SEO and sharing
+            this.updateMeta(blog);
+
             // Update blog post content
             const postContent = document.getElementById('blog-post-content');
             postContent.innerHTML = htmlContent;
@@ -164,8 +201,100 @@ class BlogManager {
     showBlogListView() {
         document.getElementById('blog-posts-section').style.display = 'block';
         document.getElementById('blog-post-view').style.display = 'none';
+        this.resetMeta();
         window.history.pushState({}, '', 'blog.html');
         window.scrollTo(0, 0);
+    }
+
+    updateMeta(blog) {
+        const title = `${blog.title} | Roshan Nagekar`;
+        const description = blog.excerpt;
+        const url = `https://iamrawtion.github.io/blog.html?post=${blog.id}`;
+
+        document.title = title;
+        this.setMeta('name', 'description', description);
+        this.setMeta('property', 'og:type', 'article');
+        this.setMeta('property', 'og:title', title);
+        this.setMeta('property', 'og:description', description);
+        this.setMeta('property', 'og:url', url);
+        this.setMeta('name', 'twitter:title', title);
+        this.setMeta('name', 'twitter:description', description);
+        this.setCanonical(url);
+        this.setJsonLd(blog, url);
+    }
+
+    resetMeta() {
+        const defaultTitle = 'Blog | Roshan Nagekar';
+        const defaultDesc = 'DevOps, Cloud, and Security insights by Roshan Nagekar';
+        const defaultUrl = 'https://iamrawtion.github.io/blog.html';
+
+        document.title = defaultTitle;
+        this.setMeta('name', 'description', defaultDesc);
+        this.setMeta('property', 'og:type', 'website');
+        this.setMeta('property', 'og:title', defaultTitle);
+        this.setMeta('property', 'og:description', defaultDesc);
+        this.setMeta('property', 'og:url', defaultUrl);
+        this.setMeta('name', 'twitter:title', defaultTitle);
+        this.setMeta('name', 'twitter:description', defaultDesc);
+        this.setCanonical(defaultUrl);
+        this.removeJsonLd();
+    }
+
+    setCanonical(url) {
+        let el = document.querySelector('link[rel="canonical"]');
+        if (!el) {
+            el = document.createElement('link');
+            el.setAttribute('rel', 'canonical');
+            document.head.appendChild(el);
+        }
+        el.setAttribute('href', url);
+    }
+
+    setJsonLd(blog, url) {
+        this.removeJsonLd();
+        const schema = {
+            '@context': 'https://schema.org',
+            '@type': 'BlogPosting',
+            'headline': blog.title,
+            'description': blog.excerpt,
+            'datePublished': blog.date,
+            'author': {
+                '@type': 'Person',
+                'name': blog.author,
+                'url': 'https://iamrawtion.github.io/'
+            },
+            'publisher': {
+                '@type': 'Person',
+                'name': 'Roshan Nagekar',
+                'url': 'https://iamrawtion.github.io/'
+            },
+            'url': url,
+            'keywords': blog.tags.join(', '),
+            'mainEntityOfPage': {
+                '@type': 'WebPage',
+                '@id': url
+            }
+        };
+        const script = document.createElement('script');
+        script.type = 'application/ld+json';
+        script.id = 'blog-jsonld';
+        script.textContent = JSON.stringify(schema);
+        document.head.appendChild(script);
+    }
+
+    removeJsonLd() {
+        const existing = document.getElementById('blog-jsonld');
+        if (existing) existing.remove();
+    }
+
+    setMeta(attr, key, value) {
+        let el = document.querySelector(`meta[${attr}="${key}"]`);
+        if (!el) {
+            el = document.createElement('meta');
+            el.setAttribute(attr, key);
+            document.head.appendChild(el);
+        }
+        el.setAttribute('content', value);
     }
 
     removeFrontmatter(markdown) {

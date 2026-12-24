@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var t = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+    })();
+</script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="language" content="en">
+  <title>Install Drupal Locally on Linux with Apache and MySQL | Roshan Nagekar</title>
+  <!-- begin Convert Experiences code--><script type="text/javascript" src="//cdn-4.convertexperiments.com/v1/js/10041607-100414373.js?environment=production"></script><!-- end Convert Experiences code -->
+  <meta name="description" content="Set up a local Drupal development environment on Linux with Apache, PHP and MySQL, ready for theme and module development.">
+  <meta name="keywords" content="install Drupal locally, Drupal Linux setup, Drupal Apache MySQL, LAMP stack, Drupal development environment, Linux, Programming, Configuration Management, Open Source">
+  <link rel="canonical" href="https://iamrawtion.github.io/blogs/local-drupal-setup.html">
+  <link rel="prev" href="https://iamrawtion.github.io/blogs/creating-exactly-similar-snapshot-of.html">
+  <link rel="next" href="https://iamrawtion.github.io/blogs/setting-up-your-own-ftp-server-ubuntu.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Install Drupal Locally on Linux with Apache and MySQL">
+  <meta property="og:description" content="Set up a local Drupal development environment on Linux with Apache, PHP and MySQL, ready for theme and module development.">
+  <meta property="og:url" content="https://iamrawtion.github.io/blogs/local-drupal-setup.html">
+  <meta property="og:image" content="https://iamrawtion.github.io/profile.jpg">
+  <meta property="og:site_name" content="Roshan Nagekar">
+  <meta property="article:published_time" content="2013-07-08">
+  <meta property="article:modified_time" content="2026-08-17">
+  <meta property="article:author" content="Roshan Nagekar">
+  <meta property="article:section" content="Linux">
+  <meta property="article:tag" content="Linux">
+  <meta property="article:tag" content="Programming">
+  <meta property="article:tag" content="Configuration Management">
+  <meta property="article:tag" content="Open Source">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@iamrawtion">
+  <meta name="twitter:title" content="Install Drupal Locally on Linux with Apache and MySQL">
+  <meta name="twitter:description" content="Set up a local Drupal development environment on Linux with Apache, PHP and MySQL, ready for theme and module development.">
+  <meta name="twitter:image" content="https://iamrawtion.github.io/profile.jpg">
+  <meta name="twitter:label1" content="Reading time">
+  <meta name="twitter:data1" content="7 min read">
+  <meta name="twitter:label2" content="Category">
+  <meta name="twitter:data2" content="Linux">
+  <meta name="author" content="Roshan Nagekar">
+  <link rel="alternate" type="application/rss+xml" title="Roshan Nagekar Blog" href="https://iamrawtion.github.io/feed.xml">
+  <link rel="search" type="application/opensearchdescription+xml" title="Roshan Nagekar Blog" href="https://iamrawtion.github.io/opensearch.xml">
+  <link rel="manifest" href="https://iamrawtion.github.io/manifest.json">
+  <meta name="theme-color" content="#7aa2f7">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css"></noscript>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","inLanguage":"en","headline":"Install Drupal Locally on Linux with Apache and MySQL","alternativeHeadline":"Local Drupal Setup","description":"Set up a local Drupal development environment on Linux with Apache, PHP and MySQL, ready for theme and module development.","articleSection":"Linux","image":{"@type":"ImageObject","url":"https://iamrawtion.github.io/profile.jpg","width":1200,"height":630},"author":{"@type":"Person","name":"Roshan Nagekar","url":"https://iamrawtion.github.io"},"datePublished":"2013-07-08","dateModified":"2026-08-17","mainEntityOfPage":{"@type":"WebPage","@id":"https://iamrawtion.github.io/blogs/local-drupal-setup.html"},"url":"https://iamrawtion.github.io/blogs/local-drupal-setup.html","keywords":"install Drupal locally, Drupal Linux setup, Drupal Apache MySQL, LAMP stack, Drupal development environment, Linux, Programming, Configuration Management, Open Source","wordCount":1226,"timeRequired":"PT7M","articleBody":"Drupal is a CMS (Content Management System) written in PHP and is distributed under GNU public license. It is used as a backend for most of the websites world wide. Many organizations as well as individuals are switching there websites to a CMS based website for one reason: Easy management. The other important reasons follow thereafter. So here&#39;s how to setup Drupal locally on your machine. You would need two things to setup Drupal. Drupal&#39;s latest version from the Drupals website A WAMP(Windows Apache **MySQL PHP) server setup. **Linux users (LAMP) from wamps website Steps to install Install Wamp This will be fairly simple, Once you execute the wampserver.exe all you do is press next until its successfully installed. Unzip the Drupal&#39;s zip file downloaded to the wamp/www folder in your C: drive OR whichever drive has the wamp&#39;s www directory. The directory name at present is Drupal-x.y(version number), Rename it to drupal. If you have Skype installed and running note that skype uses the same port as that of WAMP so WAMP may give up problems. Close Skype and Run WAMP from the system tray start the service. In your browser, type localhost and press enter, You should see WAMPs page, Select PHPMYADMIN on the page. Next we need to create a database for Drupal. In the create new database field enter you drupal db name and press create. Drupal database is not created. On you browser go to localhost/drupal this should prompt you for drupal install Database type: mysql Database name: &lt;drupal_db_name&gt; Database username: root Database password:blank Save configuration. 9. Create an account enter you details, you may get a mail error, ignore for now. Save it. 10. Click on home link and you should see your drupal home page. 11. Click on rebuild permissions on the home page if you see it. It should remove any errors in the permissions in file system. 12. From the tabs above find the configuration tab and if you see any errors it should be marked in red in the configuration page in the status report. The solution to any error is usually available in the same area. SO you are good to go in. You now have a local copy of your Drupal Installation available and ready to use. Why Local Development Matters The steps above get a basic Drupal instance running on your machine, but it is worth pausing to understand why local development is worth the setup effort in the first place — especially when shared staging environments are often available. Avoiding broken production. Drupal&#39;s hook system, module interactions, and configuration management can produce surprising results when changes collide. Developing locally means you can make mistakes, roll back, and experiment freely without any risk to a live site or its real users. Faster iteration. A local environment eliminates the round-trip of pushing code to a remote server, waiting for a deploy pipeline, and refreshing a browser on a different machine. Twig template tweaks, CSS changes, and module configuration adjustments are visible instantly. That tight feedback loop compounds over a project — hours of saved time add up quickly. Testing modules safely. The Drupal module ecosystem is large and uneven in quality. Installing a contributed module on a production site without testing it locally first is a gamble. Locally, you can enable a module, see what it does to the database schema and configuration, and decide whether it belongs in your project — all without consequences. Modern Local Drupal Workflow The WAMP/LAMP approach described above works, but the Drupal community has largely converged on Docker-based tooling that handles the full PHP, web server, and database stack in isolated containers. The three most common options are: DDEV has become the community standard for local Drupal development. It wraps Docker Compose with Drupal-aware defaults, handles PHP version switching, provides a built-in Mailhog for email testing, and integrates with Drush out of the box. Setup for a Drupal 10 project is a two-command process: ddev config --project-type=drupal10 ddev start From there, ddev drush and ddev composer work exactly as you&#39;d expect, and ddev launch opens the site in your browser. Full documentation is available at https://ddev.readthedocs.io . Lando is a similar Docker-based tool with a broader scope — it supports many CMS and framework types beyond Drupal. Its configuration is slightly more explicit than DDEV&#39;s, which gives more flexibility but requires a bit more initial setup. Teams that work across multiple project types (Drupal, WordPress, Node.js) sometimes prefer Lando for its consistency. Plain Docker Compose gives you the most control but requires you to write and maintain your own service definitions for PHP-FPM, Nginx or Apache, MariaDB, and any other services you need. It is worth understanding how Docker Compose works, but for day-to-day Drupal development, DDEV or Lando eliminate the boilerplate without sacrificing meaningful f","publisher":{"@type":"Person","name":"Roshan Nagekar"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://iamrawtion.github.io/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://iamrawtion.github.io/blog.html"},{"@type":"ListItem","position":3,"name":"Linux","item":"https://iamrawtion.github.io/categories/linux.html"},{"@type":"ListItem","position":4,"name":"Local Drupal Setup","item":"https://iamrawtion.github.io/blogs/local-drupal-setup.html"}]}</script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-0HYR51YD9W"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0HYR51YD9W');</script>
+</head>
+<body>
+  <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme"><span>☀️</span></button>
+  <div class="terminal-nav">
+    <div class="container">
+      <div class="terminal-header">
+        <div class="terminal-buttons">
+          <span class="terminal-button close"></span>
+          <span class="terminal-button minimize"></span>
+          <span class="terminal-button maximize"></span>
+        </div>
+        <div class="terminal-title">roshan@blog:~$</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-toggle" id="nav-toggle">
+      <span></span><span></span><span></span>
+    </div>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="../index.html#home"><i class="fas fa-home"></i> <span>Home</span></a></li>
+      <li><a href="../about.html"><i class="fas fa-user"></i> <span>About</span></a></li>
+      <li><a href="../index.html#experience"><i class="fas fa-briefcase"></i> <span>Experience</span></a></li>
+      <li><a href="../index.html#skills"><i class="fas fa-code"></i> <span>Skills</span></a></li>
+      <li><a href="../blog.html"><i class="fas fa-blog"></i> <span>Blog</span></a></li>
+      <li><a href="../consulting.html"><i class="fas fa-handshake"></i> <span>Hire Me</span></a></li>
+      <li><a href="../index.html#contact"><i class="fas fa-envelope"></i> <span>Contact</span></a></li>
+    </ul>
+  </nav>
+  <main class="blog-post-page" style="margin-top:80px; padding: 2rem 0;">
+    <div class="container" style="max-width:860px;">
+      <nav aria-label="breadcrumb" style="margin-bottom:1.5rem; font-size:0.85rem; color:var(--text-color);">
+        <a href="../index.html" style="color:var(--primary-color);">Home</a>
+        <span style="margin:0 0.4rem; opacity:0.5;">›</span>
+        <a href="../blog.html" style="color:var(--primary-color);">Blog</a>
+        <span style="margin:0 0.4rem; opacity:0.5;">›</span>
+        <a href="../categories/linux.html" style="color:var(--primary-color);">Linux</a>
+        <span style="margin:0 0.4rem; opacity:0.5;">›</span>
+        <span style="color:var(--text-color);">Local Drupal Setup</span>
+      </nav>
+      <article>
+        <header style="margin-bottom:2rem;">
+          <div style="margin-bottom:0.75rem;">
+            <a href="../categories/linux.html" style="color:var(--accent-color); font-size:0.85rem; font-family:monospace; text-decoration:none;">Linux</a>
+            <a href="../tags/linux.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">Linux</a><a href="../tags/programming.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">Programming</a><a href="../tags/configuration-management.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">Configuration Management</a><a href="../tags/open-source.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">Open Source</a>
+          </div>
+          <h1 style="color:var(--heading-color); font-size:2rem; line-height:1.3; margin-bottom:0.75rem;">Local Drupal Setup</h1>
+          <p style="color:var(--text-color); font-size:0.9rem;">
+            <i class="fas fa-calendar" style="color:var(--primary-color);"></i>
+            <time datetime="2013-07-08">July 8, 2013</time>
+            &nbsp;·&nbsp;
+            <i class="fas fa-user" style="color:var(--primary-color);"></i>
+            Roshan Nagekar
+            &nbsp;·&nbsp;
+            <i class="fas fa-clock" style="color:var(--primary-color);"></i>
+            7 min read
+          </p>
+        </header>
+        
+    <nav aria-label="Table of contents" style="margin-bottom:2rem; padding:1.25rem 1.5rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; font-size:0.9rem;">
+      <p style="color:var(--text-color); font-size:0.78rem; font-family:monospace; margin:0 0 0.75rem; opacity:0.7;">TABLE OF CONTENTS</p>
+      <ol style="margin:0; padding-left:1.25rem; color:var(--text-color);">
+        <li style="margin-bottom:0.35rem;"><a href="#steps-to-install" style="color:var(--primary-color); text-decoration:none;">Steps to install</a></li><li style="margin-bottom:0.35rem;"><a href="#database-type-mysql" style="color:var(--primary-color); text-decoration:none;">Database type: mysql</a></li><li style="margin-bottom:0.35rem;"><a href="#why-local-development-matters" style="color:var(--primary-color); text-decoration:none;">Why Local Development Matters</a></li><li style="margin-bottom:0.35rem;"><a href="#modern-local-drupal-workflow" style="color:var(--primary-color); text-decoration:none;">Modern Local Drupal Workflow</a></li><li style="margin-bottom:0.35rem;"><a href="#debugging-drupal-locally" style="color:var(--primary-color); text-decoration:none;">Debugging Drupal Locally</a></li><li style="margin-bottom:0.35rem;"><a href="#key-drupal-concepts-to-know" style="color:var(--primary-color); text-decoration:none;">Key Drupal Concepts to Know</a></li>
+      </ol>
+    </nav>
+        <div class="blog-post-content markdown-body">
+          <p><img loading="lazy" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhdoviRQk2CVivz9bCYpPHNPLnZIw6ZNULdygVG5LKy_RyFN4M7nsoWiX0Tr31UdUlE0RZOtXSzu_pajrtgUoey8TpeO9F5OXXNXOfTwpMfIaOT0mSUT9YQqIGmsIMTj0AcUPvKwfsOudk/s1600/363646839_5e063c41bf_m.jpg" alt="Local Drupal Setup — image 1"></p>
+<p>Drupal is a CMS (Content Management System) written in PHP and is distributed under GNU public license. It is used as a backend for most of the websites world wide. Many organizations as well as individuals are switching there websites to a CMS based website for one reason: Easy management. The other important reasons follow thereafter.</p>
+<p>So here&#39;s how to setup Drupal locally on your machine.</p>
+<p>You would need two things to setup Drupal.</p>
+<ol>
+<li>Drupal&#39;s  latest version from the Drupals <a href="https://drupal.org/download">website</a></li>
+<li>A WAMP(Windows <strong>Apache</strong> **MySQL PHP) server setup. **Linux users (LAMP) from wamps <a href="http://www.wampserver.com/en/">website</a></li>
+</ol>
+<h2 id="steps-to-install">Steps to install</h2>
+<ol>
+<li>Install Wamp</li>
+</ol>
+<p>This will be fairly simple, Once you execute the wampserver.exe all you do is press next until its successfully installed.</p>
+<ol start="2">
+<li>Unzip the Drupal&#39;s zip file downloaded to the wamp/www folder in your C: drive OR whichever drive has the wamp&#39;s www directory.</li>
+<li>The directory name at present is Drupal-x.y(version number), Rename it to drupal.</li>
+<li>If you have Skype installed and running note that skype uses the same port as that of WAMP so WAMP may give up problems. Close Skype and Run WAMP from the system tray start the service.</li>
+<li>In your  browser, type localhost and press enter, You should see WAMPs page, Select PHPMYADMIN on the page.</li>
+<li>Next we need to create a database for Drupal. In the create new database field enter you drupal db name and press create.</li>
+<li>Drupal database is not created.</li>
+<li>On you browser go to localhost/drupal this should prompt you for drupal install</li>
+</ol>
+<h2 id="database-type-mysql">Database type: mysql</h2>
+<p>Database name: &lt;drupal_db_name&gt;
+Database username: root
+Database password:blank
+Save configuration.</p>
+<p>9.  Create an account enter you details, you may get a mail error, ignore for now. Save it.
+10. Click on home link and you should see your drupal home page.
+11. Click on rebuild permissions on the home page if you see it. It should remove any errors in the permissions in file system.
+12. From the tabs above find the configuration tab and if you see any errors it should be marked in red in the configuration page in the status report. The solution to any error is usually available in the same area. SO you are good to go in.</p>
+<p>You now have a local copy of your Drupal Installation available and ready to use.</p>
+<h2 id="why-local-development-matters">Why Local Development Matters</h2>
+<p>The steps above get a basic Drupal instance running on your machine, but it is worth pausing to understand why local development is worth the setup effort in the first place — especially when shared staging environments are often available.</p>
+<p><strong>Avoiding broken production.</strong> Drupal&#39;s hook system, module interactions, and configuration management can produce surprising results when changes collide. Developing locally means you can make mistakes, roll back, and experiment freely without any risk to a live site or its real users.</p>
+<p><strong>Faster iteration.</strong> A local environment eliminates the round-trip of pushing code to a remote server, waiting for a deploy pipeline, and refreshing a browser on a different machine. Twig template tweaks, CSS changes, and module configuration adjustments are visible instantly. That tight feedback loop compounds over a project — hours of saved time add up quickly.</p>
+<p><strong>Testing modules safely.</strong> The Drupal module ecosystem is large and uneven in quality. Installing a contributed module on a production site without testing it locally first is a gamble. Locally, you can enable a module, see what it does to the database schema and configuration, and decide whether it belongs in your project — all without consequences.</p>
+<h2 id="modern-local-drupal-workflow">Modern Local Drupal Workflow</h2>
+<p>The WAMP/LAMP approach described above works, but the Drupal community has largely converged on Docker-based tooling that handles the full PHP, web server, and database stack in isolated containers. The three most common options are:</p>
+<p><strong>DDEV</strong> has become the community standard for local Drupal development. It wraps Docker Compose with Drupal-aware defaults, handles PHP version switching, provides a built-in Mailhog for email testing, and integrates with Drush out of the box. Setup for a Drupal 10 project is a two-command process:</p>
+<pre><code class="language-bash">ddev config --project-type=drupal10
+ddev start
+</code></pre>
+<p>From there, <code>ddev drush</code> and <code>ddev composer</code> work exactly as you&#39;d expect, and <code>ddev launch</code> opens the site in your browser. Full documentation is available at <a href="https://ddev.readthedocs.io">https://ddev.readthedocs.io</a>.</p>
+<p><strong>Lando</strong> is a similar Docker-based tool with a broader scope — it supports many CMS and framework types beyond Drupal. Its configuration is slightly more explicit than DDEV&#39;s, which gives more flexibility but requires a bit more initial setup. Teams that work across multiple project types (Drupal, WordPress, Node.js) sometimes prefer Lando for its consistency.</p>
+<p><strong>Plain Docker Compose</strong> gives you the most control but requires you to write and maintain your own service definitions for PHP-FPM, Nginx or Apache, MariaDB, and any other services you need. It is worth understanding how Docker Compose works, but for day-to-day Drupal development, DDEV or Lando eliminate the boilerplate without sacrificing meaningful flexibility.</p>
+<h2 id="debugging-drupal-locally">Debugging Drupal Locally</h2>
+<p>A local environment gives you debugging tools that would be too slow or risky to enable in production.</p>
+<p><strong>Twig debug mode</strong> reveals which template files are rendering each part of the page. Enable it in <code>sites/default/services.yml</code>:</p>
+<pre><code class="language-yaml">parameters:
+  twig.config:
+    debug: true
+</code></pre>
+<p>With debug on, Drupal&#39;s HTML source shows template suggestions in comments, making it easy to identify which file to edit for a given region.</p>
+<p><strong>Disable CSS and JS aggregation.</strong> Drupal aggregates stylesheets and scripts by default for performance. In development, this makes it hard to isolate which file a style is coming from. Disable it under <code>Configuration &gt; Development &gt; Performance</code>, or via Drush:</p>
+<pre><code class="language-bash">drush config-set system.performance css.preprocess 0
+drush config-set system.performance js.preprocess 0
+</code></pre>
+<p><strong>Drush</strong> is indispensable for local Drupal work. The two commands you&#39;ll use constantly are <code>drush cr</code> (rebuild caches, equivalent to Drupal 7&#39;s <code>drush cc all</code>) and <code>drush updb</code> (run any pending database updates after a module update). Install Drush via Composer inside your project: <code>composer require drush/drush</code>.</p>
+<p><strong>XDebug</strong> enables step-through debugging inside your IDE. With DDEV, enabling it is as simple as <code>ddev xdebug on</code>. Configure your IDE (PhpStorm or VS Code with the PHP Debug extension) to listen on port 9003 and set a breakpoint — DDEV handles the path mapping automatically.</p>
+<h2 id="key-drupal-concepts-to-know">Key Drupal Concepts to Know</h2>
+<p>Once your local environment is running, a few core concepts will unlock most of what Drupal can do.</p>
+<p><strong>Modules vs. themes vs. profiles.</strong> Modules add functionality (e.g., the Views module builds database-driven content listings). Themes control presentation. Installation profiles are bundles of modules, themes, and configuration that define a site&#39;s starting state — Drupal&#39;s built-in &quot;Standard&quot; and &quot;Minimal&quot; are examples.</p>
+<p><strong>The hook system.</strong> Drupal&#39;s extensibility is built on hooks — PHP functions named <code>MODULENAME_hookname()</code> that Drupal calls at specific points in its execution. Understanding hooks is fundamental to writing custom module code.</p>
+<p><strong>Configuration management.</strong> Drupal 8+ stores configuration (content types, views, field settings) as YAML files in <code>config/sync</code>. You export configuration with <code>drush cex</code> and import it with <code>drush cim</code>. This makes configuration deployable via version control — a major improvement over Drupal 7&#39;s database-only approach.</p>
+<p><strong>Composer-based workflow.</strong> Modern Drupal projects are managed with Composer. <code>composer require drupal/token</code> installs the Token module; <code>composer update drupal/core --with-all-dependencies</code> updates core safely. Never download modules manually — let Composer manage dependencies so version conflicts are caught before they break anything.</p>
+<p>For comprehensive official documentation, see <a href="https://www.drupal.org/docs">https://www.drupal.org/docs</a> and <a href="https://ddev.readthedocs.io">https://ddev.readthedocs.io</a>.</p>
+
+        </div>
+        
+  <section style="margin-top:3rem; padding-top:2rem; border-top:1px solid #414868;">
+    <h3 style="color:var(--heading-color); margin-bottom:1.25rem; font-size:1.1rem;">Related Posts</h3>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem;">
+      
+      <a href="../blogs/cutiepi-raspberry-pi-tablet.html" style="display:block; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; transition:border-color 0.2s;">
+        <span style="color:var(--accent-color); font-size:0.75rem; font-family:monospace;">Linux</span>
+        <p style="color:var(--heading-color); font-size:0.9rem; margin:0.4rem 0 0; line-height:1.4;">CutiePi: From a Digital Photo Album to My Home Network Monitor</p>
+        <p style="color:var(--text-color); font-size:0.78rem; margin-top:0.4rem;">2026</p>
+      </a>
+      <a href="../blogs/de-google-lineageos-daughters-phone.html" style="display:block; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; transition:border-color 0.2s;">
+        <span style="color:var(--accent-color); font-size:0.75rem; font-family:monospace;">Linux</span>
+        <p style="color:var(--heading-color); font-size:0.9rem; margin:0.4rem 0 0; line-height:1.4;">I Tried to De-Google My Phone. My Four-Year-Old Daughter Ended Up Using It.</p>
+        <p style="color:var(--text-color); font-size:0.78rem; margin-top:0.4rem;">2026</p>
+      </a>
+      <a href="../blogs/install-cobbler-2610-on-ubuntu-1404.html" style="display:block; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; transition:border-color 0.2s;">
+        <span style="color:var(--accent-color); font-size:0.75rem; font-family:monospace;">Linux</span>
+        <p style="color:var(--heading-color); font-size:0.9rem; margin:0.4rem 0 0; line-height:1.4;">Install Cobbler 2.6.10 on Ubuntu 14.04</p>
+        <p style="color:var(--text-color); font-size:0.78rem; margin-top:0.4rem;">2016</p>
+      </a>
+    </div>
+  </section>
+        
+  <nav aria-label="Post navigation" style="margin-top:3rem; padding-top:2rem; border-top:1px solid #414868; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+    <a href="../blogs/creating-exactly-similar-snapshot-of.html" style="flex:1; min-width:160px; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; display:block;">
+      <span style="color:var(--text-color); font-size:0.75rem; opacity:0.7; display:block; margin-bottom:0.3rem;">← Newer</span>
+      <span style="color:var(--heading-color); font-size:0.9rem; line-height:1.4;">Creating an exactly similar snapshot of your existing running EC2 ami instance</span>
+    </a>
+    <a href="../blogs/setting-up-your-own-ftp-server-ubuntu.html" style="flex:1; min-width:160px; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; display:block; text-align:right;">
+      <span style="color:var(--text-color); font-size:0.75rem; opacity:0.7; display:block; margin-bottom:0.3rem;">Older →</span>
+      <span style="color:var(--heading-color); font-size:0.9rem; line-height:1.4;">Setting up your own FTP server (Ubuntu)</span>
+    </a>
+  </nav>
+        <footer style="margin-top:3rem; padding-top:2rem; border-top:1px solid #414868;">
+          <p style="color:var(--text-color); margin-bottom:1rem;">
+            Found this useful?
+            <a href="https://twitter.com/iamrawtion" target="_blank" style="color:var(--primary-color);">Share on Twitter</a>
+            &nbsp;·&nbsp;
+            <a href="../consulting.html" style="color:var(--primary-color);">Hire me for consulting</a>
+            &nbsp;·&nbsp;
+            <a href="../blog.html" style="color:var(--primary-color);">All posts</a>
+          </p>
+          <p style="color:var(--text-color); font-size:0.85rem;">
+            <a href="../index.html" style="color:var(--primary-color);">Home</a> ·
+            <a href="../index.html#experience" style="color:var(--primary-color);">Experience</a> ·
+            <a href="../index.html#skills" style="color:var(--primary-color);">Skills</a> ·
+            <a href="../consulting.html" style="color:var(--primary-color);">Consulting</a> ·
+            <a href="../blog.html" style="color:var(--primary-color);">Blog</a> ·
+            <a href="../index.html#contact" style="color:var(--primary-color);">Contact</a>
+          </p>
+        </footer>
+      </article>
+    </div>
+  </main>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <script>
+    const toggle = document.getElementById('nav-toggle');
+    const nav = document.getElementById('nav-links');
+    if (toggle) toggle.addEventListener('click', () => nav.classList.toggle('active'));
+  </script>
+  <script src="/theme-toggle.js"></script>
+</body>
+</html>

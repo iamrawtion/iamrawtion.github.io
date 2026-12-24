@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var t = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+    })();
+</script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="language" content="en">
+  <title>MIT Introduction to Algorithms: Course Notes | Roshan Nagekar</title>
+  <!-- begin Convert Experiences code--><script type="text/javascript" src="//cdn-4.convertexperiments.com/v1/js/10041607-100414373.js?environment=production"></script><!-- end Convert Experiences code -->
+  <meta name="description" content="Notes on MIT's Introduction to Algorithms course: algorithm analysis, asymptotic complexity, sorting algorithms and algorithm design techniques.">
+  <meta name="keywords" content="MIT Introduction to Algorithms, algorithm analysis, sorting algorithms, Big O complexity, free algorithms course, Programming, Technology, Open Source">
+  <link rel="canonical" href="https://iamrawtion.github.io/blogs/introduction-to-algorithms-by-mit.html">
+  <link rel="prev" href="https://iamrawtion.github.io/blogs/acm-icpc-2011-2.html">
+  <link rel="next" href="https://iamrawtion.github.io/blogs/acm-icpc-2011.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="MIT Introduction to Algorithms: Course Notes">
+  <meta property="og:description" content="Notes on MIT's Introduction to Algorithms course: algorithm analysis, asymptotic complexity, sorting algorithms and algorithm design techniques.">
+  <meta property="og:url" content="https://iamrawtion.github.io/blogs/introduction-to-algorithms-by-mit.html">
+  <meta property="og:image" content="https://iamrawtion.github.io/profile.jpg">
+  <meta property="og:site_name" content="Roshan Nagekar">
+  <meta property="article:published_time" content="2012-06-08">
+  <meta property="article:modified_time" content="2025-11-06">
+  <meta property="article:author" content="Roshan Nagekar">
+  <meta property="article:section" content="Programming">
+  <meta property="article:tag" content="Programming">
+  <meta property="article:tag" content="Technology">
+  <meta property="article:tag" content="Open Source">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@iamrawtion">
+  <meta name="twitter:title" content="MIT Introduction to Algorithms: Course Notes">
+  <meta name="twitter:description" content="Notes on MIT's Introduction to Algorithms course: algorithm analysis, asymptotic complexity, sorting algorithms and algorithm design techniques.">
+  <meta name="twitter:image" content="https://iamrawtion.github.io/profile.jpg">
+  <meta name="twitter:label1" content="Reading time">
+  <meta name="twitter:data1" content="7 min read">
+  <meta name="twitter:label2" content="Category">
+  <meta name="twitter:data2" content="Programming">
+  <meta name="author" content="Roshan Nagekar">
+  <link rel="alternate" type="application/rss+xml" title="Roshan Nagekar Blog" href="https://iamrawtion.github.io/feed.xml">
+  <link rel="search" type="application/opensearchdescription+xml" title="Roshan Nagekar Blog" href="https://iamrawtion.github.io/opensearch.xml">
+  <link rel="manifest" href="https://iamrawtion.github.io/manifest.json">
+  <meta name="theme-color" content="#7aa2f7">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css"></noscript>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","inLanguage":"en","headline":"MIT Introduction to Algorithms: Course Notes","alternativeHeadline":"Introduction to algorithms by MIT","description":"Notes on MIT's Introduction to Algorithms course: algorithm analysis, asymptotic complexity, sorting algorithms and algorithm design techniques.","articleSection":"Programming","image":{"@type":"ImageObject","url":"https://iamrawtion.github.io/profile.jpg","width":1200,"height":630},"author":{"@type":"Person","name":"Roshan Nagekar","url":"https://iamrawtion.github.io"},"datePublished":"2012-06-08","dateModified":"2025-11-06","mainEntityOfPage":{"@type":"WebPage","@id":"https://iamrawtion.github.io/blogs/introduction-to-algorithms-by-mit.html"},"url":"https://iamrawtion.github.io/blogs/introduction-to-algorithms-by-mit.html","keywords":"MIT Introduction to Algorithms, algorithm analysis, sorting algorithms, Big O complexity, free algorithms course, Programming, Technology, Open Source","wordCount":1354,"timeRequired":"PT7M","articleBody":"Lecture 1 This blog is an extract from MIT&#39;s Introduction to Algorithm course. First part of the course ids focused on Analysis. Second part is focused on design i.e. before u design algorithms; you have to master and analyze a bunch of algorithms. Analysis is a theoretical study of a computer program performance and resource usage. How to make fast and memory reliable programs? What is more important than performance? 1. correctness 2. simplicity 3. maintainability 4. cost(programmer’s time) 5. stability(robustness) 6. features(functionality) 7. modularity(changes implementation easy) 8. security 9. scalability 10. user friendliness Then, why study algorithm and performance? Some times performance is correlated to user friendliness. Some times there are real time constraints. i.e. the software wont work untilit performs a function for a particular time. Performance measures the line between feasible and infeasible. In real time , if it is not fast enough, its as good as not functional. If it simply uses more memory, its not going to work for you. Algorithms are at the cutting edge of entrepreneurship. If you are thinking of doing something that already exists, performance isn’t that necessary. But, if you are planning to do something’s that’s never done before, than its most important. The reason why performance is at the bottom of the heap is because performance is just like money. What good is a $100 bill for you? Instead you would want to have food worth $100, that should be of some use to you. Performance is something you pay for. E.g you pay for user friendliness, you pay for security, etc. So for this reason, a user may gor for JAVA instead of C for it may be slow, but it gives more functionality like exceptions, Object Orientations,etc. PROBLEM: INSERTION SORT Input: sequence &lt;a1,a2,a3,….,an&gt;of numbers Output permutations&lt;a’1,a’2,a’3,…..,a’n&gt; Such that a’1 &lt;= a’2 &lt;= a’3 &lt;= ….. &lt;= a’n Pseudo code: Insertion_Sort(A,n) //Sorts A[1….n] for j = 2 to n do key = A[j] i = j-1 while i&gt;0 and A[i]&gt;key do A[i+1] = A[i] i=i-1 A[i+1]=key Figure 1 It basically takes array A[] and at any point we are running the outer loop of j from 2 to n and the inner loop that starts with i = j-1 and goes until i = 0 . so we are looking at some element j in the algorithm, and then we pull out here a value called a key and the important thing to note is that there is an invariant that is being maintained by the loop each time through. The invariant is that the LEFT part of the array in the above figure 1 is sorted. And the goal each time through the loop is to add one to the length of the strings that are sorted. And the way we do that is we pull out the key, and we just copy the value up like the arrows shown until we find a place for the key shown and then INSERT it in that place, hence the name INSERTION SORT. Once we have arrays till j sorted we go for j+1. now let us see an example for the same. Example 8 2 4 9 3 2 8 4 9 3 2 4 8 9 3 2 4 8 9 3 2 3 4 8 9 sorted Analysis of this algorithm Running time: Depends on input. (e.g if already sorted, insertion sort has very little to do, cos every time we try to sort it would be like the step number 3 above where 9 is already sorted and was at its correct position so you don’t need to move it. Worst case is if its reverse sorted then there will be a lot of work to do, lot of shuffling to do as well. Depends on the input size. (6 elements less time 10 elements more time) so large number of elements means long time for sorting. So we handle it by: - parameterize things in the input size. generally we want upper bound on running time i.e we want to know that the time is no more than a certain amount reason being that represents a guarantee to the user. E.g if I tell you that there’s aprogram that wont run more than 3 seconds, that gives you real information about how you could use it for example in a real time setting. And if I say there’s a program that goes for at least 3 seconds, it could go for years. That doesn’t give you a guarantee if you are a user. guarantee to the user. Different kinds of analysis : Worst case analysis: this is done usually Where T(n) = maximum time on any input of size n So as we saw running time depends on input that some times the inputs are better like in sort if already sorted less time and if reverse sorted maximum time. So we are looking at the worst case. If T(n) is not for maximum time then T(n) is a relation and not a function, because the time on input size n will depend on which input of size n, I can have many different times. But by putting a maximum at it, turns that relation into a function, cos there’s only one maximum time. Average case analysis: this is done sometimes. Where T(n) = expected time over all inputs of size n What is expected time? Time of every input and average them? Time of every input times of probability that it will be there that it would occur. How do we know the probability time of every i","publisher":{"@type":"Person","name":"Roshan Nagekar"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://iamrawtion.github.io/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://iamrawtion.github.io/blog.html"},{"@type":"ListItem","position":3,"name":"Programming","item":"https://iamrawtion.github.io/categories/programming.html"},{"@type":"ListItem","position":4,"name":"Introduction to algorithms by MIT","item":"https://iamrawtion.github.io/blogs/introduction-to-algorithms-by-mit.html"}]}</script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-0HYR51YD9W"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0HYR51YD9W');</script>
+</head>
+<body>
+  <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme"><span>☀️</span></button>
+  <div class="terminal-nav">
+    <div class="container">
+      <div class="terminal-header">
+        <div class="terminal-buttons">
+          <span class="terminal-button close"></span>
+          <span class="terminal-button minimize"></span>
+          <span class="terminal-button maximize"></span>
+        </div>
+        <div class="terminal-title">roshan@blog:~$</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-toggle" id="nav-toggle">
+      <span></span><span></span><span></span>
+    </div>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="../index.html#home"><i class="fas fa-home"></i> <span>Home</span></a></li>
+      <li><a href="../about.html"><i class="fas fa-user"></i> <span>About</span></a></li>
+      <li><a href="../index.html#experience"><i class="fas fa-briefcase"></i> <span>Experience</span></a></li>
+      <li><a href="../index.html#skills"><i class="fas fa-code"></i> <span>Skills</span></a></li>
+      <li><a href="../blog.html"><i class="fas fa-blog"></i> <span>Blog</span></a></li>
+      <li><a href="../consulting.html"><i class="fas fa-handshake"></i> <span>Hire Me</span></a></li>
+      <li><a href="../index.html#contact"><i class="fas fa-envelope"></i> <span>Contact</span></a></li>
+    </ul>
+  </nav>
+  <main class="blog-post-page" style="margin-top:80px; padding: 2rem 0;">
+    <div class="container" style="max-width:860px;">
+      <nav aria-label="breadcrumb" style="margin-bottom:1.5rem; font-size:0.85rem; color:var(--text-color);">
+        <a href="../index.html" style="color:var(--primary-color);">Home</a>
+        <span style="margin:0 0.4rem; opacity:0.5;">›</span>
+        <a href="../blog.html" style="color:var(--primary-color);">Blog</a>
+        <span style="margin:0 0.4rem; opacity:0.5;">›</span>
+        <a href="../categories/programming.html" style="color:var(--primary-color);">Programming</a>
+        <span style="margin:0 0.4rem; opacity:0.5;">›</span>
+        <span style="color:var(--text-color);">Introduction to algorithms by MIT</span>
+      </nav>
+      <article>
+        <header style="margin-bottom:2rem;">
+          <div style="margin-bottom:0.75rem;">
+            <a href="../categories/programming.html" style="color:var(--accent-color); font-size:0.85rem; font-family:monospace; text-decoration:none;">Programming</a>
+            <a href="../tags/programming.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">Programming</a><a href="../tags/technology.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">Technology</a><a href="../tags/open-source.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">Open Source</a>
+          </div>
+          <h1 style="color:var(--heading-color); font-size:2rem; line-height:1.3; margin-bottom:0.75rem;">Introduction to algorithms by MIT</h1>
+          <p style="color:var(--text-color); font-size:0.9rem;">
+            <i class="fas fa-calendar" style="color:var(--primary-color);"></i>
+            <time datetime="2012-06-08">June 8, 2012</time>
+            &nbsp;·&nbsp;
+            <i class="fas fa-user" style="color:var(--primary-color);"></i>
+            Roshan Nagekar
+            &nbsp;·&nbsp;
+            <i class="fas fa-clock" style="color:var(--primary-color);"></i>
+            7 min read
+          </p>
+        </header>
+        
+    <nav aria-label="Table of contents" style="margin-bottom:2rem; padding:1.25rem 1.5rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; font-size:0.9rem;">
+      <p style="color:var(--text-color); font-size:0.78rem; font-family:monospace; margin:0 0 0.75rem; opacity:0.7;">TABLE OF CONTENTS</p>
+      <ol style="margin:0; padding-left:1.25rem; color:var(--text-color);">
+        <li style="margin-bottom:0.35rem;"><a href="#first-part-of-the-course-ids-focused-on-analysis-second-part-is" style="color:var(--primary-color); text-decoration:none;">First part of the course ids focused on Analysis. Second part is</a></li><li style="margin-bottom:0.35rem;"><a href="#some-times-performance-is-correlated-to-user-friendliness-some" style="color:var(--primary-color); text-decoration:none;">Some times performance is correlated to user friendliness. Some</a></li><li style="margin-bottom:0.35rem;"><a href="#the-reason-why-performance-is" style="color:var(--primary-color); text-decoration:none;">The reason why performance is</a></li><li style="margin-bottom:0.35rem;"><a href="#so-for-this-reason-a-user" style="color:var(--primary-color); text-decoration:none;">So for this reason, a user</a></li><li style="margin-bottom:0.35rem;"><a href="#output" style="color:var(--primary-color); text-decoration:none;">Output</a></li><li style="margin-bottom:0.35rem;"><a href="#it-basically-takes-array-a-and-at-any-point-we-are" style="color:var(--primary-color); text-decoration:none;">It basically takes array A[] and at any point we are</a></li><li style="margin-bottom:0.35rem;"><a href="#2-4-8-9-3" style="color:var(--primary-color); text-decoration:none;">2 4 8 9 3</a></li><li style="margin-bottom:0.35rem;"><a href="#so-as-we-saw-running-time" style="color:var(--primary-color); text-decoration:none;">So as we saw running time</a></li><li style="margin-bottom:0.35rem;"><a href="#what-is-expected-time-time" style="color:var(--primary-color); text-decoration:none;">What is expected time? Time</a></li><li style="margin-bottom:0.35rem;"><a href="#so-we-need-an-assumption-of" style="color:var(--primary-color); text-decoration:none;">So we need an assumption of</a></li><li style="margin-bottom:0.35rem;"><a href="#because-its-already-done-you" style="color:var(--primary-color); text-decoration:none;">Because its already done. You</a></li><li style="margin-bottom:0.35rem;"><a href="#absolute-speed" style="color:var(--primary-color); text-decoration:none;">Absolute speed</a></li><li style="margin-bottom:0.35rem;"><a href="#is-insertion-sort-fast-moderately" style="color:var(--primary-color); text-decoration:none;">Is insertion sort fast? Moderately</a></li><li style="margin-bottom:0.35rem;"><a href="#merge-sort" style="color:var(--primary-color); text-decoration:none;">MERGE SORT</a></li>
+      </ol>
+    </nav>
+        <div class="blog-post-content markdown-body">
+          <p>Lecture 1</p>
+<p>This blog is an extract from MIT&#39;s Introduction to Algorithm
+course.</p>
+<h2 id="first-part-of-the-course-ids-focused-on-analysis-second-part-is">First part of the course ids focused on Analysis. Second part is</h2>
+<p>focused on design i.e. before u design algorithms; you have to master and
+analyze a bunch of algorithms. Analysis is a theoretical study of a computer
+program performance and resource usage.</p>
+<p>How to make fast and memory reliable programs?</p>
+<p>What is more important than performance?</p>
+<p>1.       </p>
+<p>correctness</p>
+<p>2.       </p>
+<p>simplicity</p>
+<p>3.       </p>
+<p>maintainability</p>
+<p>4.       </p>
+<p>cost(programmer’s
+time)</p>
+<p>5.       </p>
+<p>stability(robustness)</p>
+<p>6.       </p>
+<p>features(functionality)</p>
+<p>7.       </p>
+<p>modularity(changes
+implementation easy)</p>
+<p>8.       </p>
+<p>security</p>
+<p>9.       </p>
+<p>scalability</p>
+<p>10.    </p>
+<p>user
+friendliness</p>
+<p>Then, why study algorithm and performance?</p>
+<hr>
+<h2 id="some-times-performance-is-correlated-to-user-friendliness-some">Some times performance is correlated to user friendliness. Some</h2>
+<p>times there are real time constraints. i.e. the software wont work untilit
+performs a function for a particular time. Performance measures the line
+between feasible and infeasible. In real time , if it is not fast enough, its
+as good as not functional. If it simply uses more memory, its not going to work
+for you.</p>
+<p>Algorithms are at the</p>
+<p>cutting edge of entrepreneurship. If you are thinking of doing something that already exists,
+performance isn’t that necessary. But, if you are planning to do something’s
+that’s never done before, than its most important.</p>
+<hr>
+<h2 id="the-reason-why-performance-is">The reason why performance is</h2>
+<p>at the bottom of the heap is because performance is just like money. What good
+is a $100 bill for you? Instead you would want to have food worth $100, that
+should be of some use to you. Performance is something you pay for. E.g you pay
+for user friendliness, you pay for security, etc.</p>
+<hr>
+<h2 id="so-for-this-reason-a-user">So for this reason, a user</h2>
+<p>may gor for JAVA instead of C for it may be slow, but it gives more
+functionality like exceptions, Object Orientations,etc.</p>
+<pre><code class="language-yaml">PROBLEM: INSERTION SORT
+
+Input: sequence
+</code></pre>
+<p>&lt;a1,a2,a3,….,an&gt;of numbers</p>
+<hr>
+<h2 id="output">Output</h2>
+<p>permutations&lt;a’1,a’2,a’3,…..,a’n&gt;</p>
+<p>Such that a’1 &lt;= a’2 &lt;=
+a’3 &lt;= ….. &lt;= a’n</p>
+<p>Pseudo code:</p>
+<p>Insertion_Sort(A,n) //Sorts
+A[1….n]</p>
+<p>for j = 2 to n</p>
+<p>do key = A[j]</p>
+<p>i = j-1</p>
+<pre><code class="language-bash">while i&gt;0 and A[i]&gt;key
+</code></pre>
+<p>do A[i+1] = A[i]</p>
+<p>i=i-1</p>
+<p>A[i+1]=key</p>
+<p>Figure 1</p>
+<p><img loading="lazy" src="file:///C:/DOCUME~1/Roshan/LOCALS~1/Temp/msohtml1/01/clip_image002.jpg" alt="Introduction to algorithms by MIT — image 1"></p>
+<hr>
+<h2 id="it-basically-takes-array-a-and-at-any-point-we-are">It basically takes array A[] and at any point we are</h2>
+<p>running the outer loop of j from 2 to n and the inner loop that starts with i =
+j-1 and goes until i = 0 .  so we are
+looking at some element j in the algorithm, and then we pull out here a value
+called a key and the important thing to note is that there is an invariant that
+is being maintained by the loop each time through. The invariant is that the
+LEFT part of the array in the above figure 1 is sorted. And the goal each time
+through the loop is to add one to the length of the strings that are sorted.
+And the way we do that is we pull out the key, and we just copy the value up
+like the arrows shown until we find a place for the key shown and then INSERT
+it in that place, hence the name INSERTION SORT. Once we have arrays till j
+sorted we go for j+1. now let us see an example for the same.</p>
+<p>Example</p>
+<p>8 <strong>2</strong> 4 9 3</p>
+<p>2 8 <strong>4</strong> 9 3</p>
+<p>2 4 8 <strong>9</strong> 3</p>
+<h2 id="2-4-8-9-3">2 4 8 9 3</h2>
+<p>2 3 4 8 9 sorted</p>
+<p>Analysis of this algorithm</p>
+<p>Running time:</p>
+<ol>
+<li><p>Depends on input. (e.g if already sorted,</p>
+<p>insertion sort has very little to do, cos every time we try to sort it
+would be like the step number 3 above where 9 is already sorted and was at
+its correct position so you don’t need to move it. Worst case is if its
+reverse sorted then there will be a lot of work to do, lot of shuffling to
+do as well.</p>
+</li>
+<li><p>Depends on the input size. (6 elements less time</p>
+<p>10 elements more time) so large number of elements means long time for
+sorting. So we handle it by:</p>
+</li>
+</ol>
+<p>-         </p>
+<p>parameterize
+things in the input size.</p>
+<ol start="3">
+<li>generally we want upper</li>
+</ol>
+<p>bound on running time i.e we want to know that the time is no more than  a certain amount reason being that represents
+a guarantee to the user. E.g if I tell you that there’s  aprogram that wont run more than 3 seconds,
+that gives you real information about how you could use it for example in a
+real time setting. And if I say there’s a program that goes for at least 3
+seconds, it could go for years. That doesn’t give you a guarantee if you are a
+user.</p>
+<ul>
+<li>guarantee to the user.</li>
+</ul>
+<p>Different kinds of analysis :</p>
+<p>Worst case analysis: this is
+done usually</p>
+<p>Where T(n) = maximum time on
+any input of size n</p>
+<hr>
+<h2 id="so-as-we-saw-running-time">So as we saw running time</h2>
+<p>depends on input that some times the inputs are better like in sort if already
+sorted less time and if reverse sorted maximum time. So we are looking at the
+worst case. If T(n) is not for maximum time then T(n) is a relation and not a
+function, because the time on input size n will depend on which input of size
+n, I can have many different times. But by putting a maximum at it, turns that
+relation into a function, cos there’s only one maximum time.</p>
+<p>Average case analysis: this
+is done sometimes.</p>
+<p>Where T(n) = expected time
+over all inputs of size n</p>
+<hr>
+<h2 id="what-is-expected-time-time">What is expected time? Time</h2>
+<p>of every input and average them? Time of every input times of probability that
+it will be there that it would occur. How do we know the probability time of
+every input occurs is?</p>
+<p>Well we don’t know it.</p>
+<hr>
+<h2 id="so-we-need-an-assumption-of">So we need an assumption of</h2>
+<p>statistical distribution of inputs. Common assumption is that all inputs are
+equally likely that’s called uniform distribution.</p>
+<p>Best case analysis: bogus</p>
+<hr>
+<h2 id="because-its-already-done-you">Because its already done. You</h2>
+<p>can cheat, it doesn’t tell u of the vast majority cases.</p>
+<p>What is insertion sort’s
+worst case time?</p>
+<p>Depends on computer you are
+running on.</p>
+<p>-         </p>
+<p>Compare two
+algorithm for Relative speed (on same machine)</p>
+<p>-         </p>
+<hr>
+<h2 id="absolute-speed">Absolute speed</h2>
+<p>(if onde algorithm is betr than the other no matter what machine it runs on.</p>
+<p>Asymptotic analysis: ignore</p>
+<pre><code class="language-bash">machine dependent constants and look at growth of running time T(n) as n -&gt; ∞
+</code></pre>
+<p>Asymptotic notations</p>
+<p>(Theta notation) q -
+notation:</p>
+<p>Drop low order terms and ignore leading constants</p>
+<p>e.g if there is a formula 3n^3+90n^2-5n+6046= q(n^3)</p>
+<p>here n^3 is a bigger term than n^2 , n and all the leading
+terms thus it becomes q(n^3)</p>
+<pre><code class="language-bash">as n -&gt; ∞ , q(n^2) algorithm always beats a q(n^3) algorithm.
+</code></pre>
+<p>n^2 will be faster than n^3</p>
+<p><img loading="lazy" src="file:///C:/DOCUME~1/Roshan/LOCALS~1/Temp/msohtml1/01/clip_image004.jpg" alt="Introduction to algorithms by MIT — image 2"></p>
+<p>There will always be a point n0
+where q(n^2) algorithm will be cheaper
+than q(n^3) algorithm</p>
+<p>Insertion sort analysis</p>
+<p>Worst case: input reverse sorted
+biggest element comes 1st and smallest comes last.</p>
+<p>T(n)= S j=2 to n q(j)
+= q(n^2) (arithmetic series)</p>
+<hr>
+<h2 id="is-insertion-sort-fast-moderately">Is insertion sort fast? Moderately</h2>
+<p>fast for small n but not for large n. Merge sort is faster instead.</p>
+<h2 id="merge-sort">MERGE SORT</h2>
+<pre><code class="language-json">Merge sort A[1….N}
+
+1.       
+If n =1 done
+
+2.       
+ Recursively sort
+A[1….[n/2]] and
+A[[n/2]+1….n]
+
+3.       
+Merge 2 sorted lists
+
+Key subroutine here is merge and
+it works like this one of them is
+
+20 13 7 2
+
+12 11 9 1
+
+We look at the two sorted arrays
+and see where is the smallest element and now we find 1 and two are smallest so
+we now look for the smallest of them and place the smallest in the new list so
+1 is placed in new list. Now we compare the 1st element of first
+list and 2nd element from second list, similarly
+
+Time = q(n) on n total elements
+
+Recurrence for the program
+
+q(1)
+
+2T(n/2)
+
+q(n)
+
+Performance of merge sort T(n) = q(1) if n=1 (omit usually),2T(n/2)+ q(n) if n&gt;1
+
+Recursion tree T(n)=2T(n/2)+cn
+const c&gt;0
+
+T(n) = cn - &gt; T(n/2) 2
+times
+</code></pre>
+
+        </div>
+        
+  <section style="margin-top:3rem; padding-top:2rem; border-top:1px solid #414868;">
+    <h3 style="color:var(--heading-color); margin-bottom:1.25rem; font-size:1.1rem;">Related Posts</h3>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem;">
+      
+      <a href="../blogs/easily-scprsync-through-bastion-host-or.html" style="display:block; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; transition:border-color 0.2s;">
+        <span style="color:var(--accent-color); font-size:0.75rem; font-family:monospace;">Programming</span>
+        <p style="color:var(--heading-color); font-size:0.9rem; margin:0.4rem 0 0; line-height:1.4;">Easily SCP/Rsync through bastion host or SCP/Rsync through multiple hops</p>
+        <p style="color:var(--text-color); font-size:0.78rem; margin-top:0.4rem;">2019</p>
+      </a>
+      <a href="../blogs/i-recently-shared-one-of-my-stories.html" style="display:block; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; transition:border-color 0.2s;">
+        <span style="color:var(--accent-color); font-size:0.75rem; font-family:monospace;">Programming</span>
+        <p style="color:var(--heading-color); font-size:0.9rem; margin:0.4rem 0 0; line-height:1.4;">Second Place Story : Server ghouls haunt bulk ingestion</p>
+        <p style="color:var(--text-color); font-size:0.78rem; margin-top:0.4rem;">2013</p>
+      </a>
+      <a href="../blogs/dos-and-donts-for-fresher-resume.html" style="display:block; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; transition:border-color 0.2s;">
+        <span style="color:var(--accent-color); font-size:0.75rem; font-family:monospace;">Programming</span>
+        <p style="color:var(--heading-color); font-size:0.9rem; margin:0.4rem 0 0; line-height:1.4;">Do's and Dont's for a Fresher Resume</p>
+        <p style="color:var(--text-color); font-size:0.78rem; margin-top:0.4rem;">2013</p>
+      </a>
+    </div>
+  </section>
+        
+  <nav aria-label="Post navigation" style="margin-top:3rem; padding-top:2rem; border-top:1px solid #414868; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+    <a href="../blogs/acm-icpc-2011-2.html" style="flex:1; min-width:160px; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; display:block;">
+      <span style="color:var(--text-color); font-size:0.75rem; opacity:0.7; display:block; margin-bottom:0.3rem;">← Newer</span>
+      <span style="color:var(--heading-color); font-size:0.9rem; line-height:1.4;">ACM ICPC 2011 (2)</span>
+    </a>
+    <a href="../blogs/acm-icpc-2011.html" style="flex:1; min-width:160px; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; display:block; text-align:right;">
+      <span style="color:var(--text-color); font-size:0.75rem; opacity:0.7; display:block; margin-bottom:0.3rem;">Older →</span>
+      <span style="color:var(--heading-color); font-size:0.9rem; line-height:1.4;">ACM ICPC 2011</span>
+    </a>
+  </nav>
+        <footer style="margin-top:3rem; padding-top:2rem; border-top:1px solid #414868;">
+          <p style="color:var(--text-color); margin-bottom:1rem;">
+            Found this useful?
+            <a href="https://twitter.com/iamrawtion" target="_blank" style="color:var(--primary-color);">Share on Twitter</a>
+            &nbsp;·&nbsp;
+            <a href="../consulting.html" style="color:var(--primary-color);">Hire me for consulting</a>
+            &nbsp;·&nbsp;
+            <a href="../blog.html" style="color:var(--primary-color);">All posts</a>
+          </p>
+          <p style="color:var(--text-color); font-size:0.85rem;">
+            <a href="../index.html" style="color:var(--primary-color);">Home</a> ·
+            <a href="../index.html#experience" style="color:var(--primary-color);">Experience</a> ·
+            <a href="../index.html#skills" style="color:var(--primary-color);">Skills</a> ·
+            <a href="../consulting.html" style="color:var(--primary-color);">Consulting</a> ·
+            <a href="../blog.html" style="color:var(--primary-color);">Blog</a> ·
+            <a href="../index.html#contact" style="color:var(--primary-color);">Contact</a>
+          </p>
+        </footer>
+      </article>
+    </div>
+  </main>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <script>
+    const toggle = document.getElementById('nav-toggle');
+    const nav = document.getElementById('nav-links');
+    if (toggle) toggle.addEventListener('click', () => nav.classList.toggle('active'));
+  </script>
+  <script src="/theme-toggle.js"></script>
+</body>
+</html>

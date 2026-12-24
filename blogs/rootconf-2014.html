@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var t = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+    })();
+</script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="language" content="en">
+  <title>RootConf 2014 Recap: Go CI, SELinux and Docker | Roshan Nagekar</title>
+  <!-- begin Convert Experiences code--><script type="text/javascript" src="//cdn-4.convertexperiments.com/v1/js/10041607-100414373.js?environment=production"></script><!-- end Convert Experiences code -->
+  <meta name="description" content="RootConf 2014 Bangalore recap: ThoughtWorks Go continuous integration, SELinux modes and policies, Docker containers and DevOps deployment talks.">
+  <meta name="keywords" content="RootConf 2014, RootConf Bangalore, GoCD, SELinux, Docker, DevOps conference India, Devops">
+  <link rel="canonical" href="https://iamrawtion.github.io/blogs/rootconf-2014.html">
+  <link rel="prev" href="https://iamrawtion.github.io/blogs/bugzilla-mail-sending-issue.html">
+  <link rel="next" href="https://iamrawtion.github.io/blogs/continuous-integration-with-jenkins.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="RootConf 2014 Recap: Go CI, SELinux and Docker">
+  <meta property="og:description" content="RootConf 2014 Bangalore recap: ThoughtWorks Go continuous integration, SELinux modes and policies, Docker containers and DevOps deployment talks.">
+  <meta property="og:url" content="https://iamrawtion.github.io/blogs/rootconf-2014.html">
+  <meta property="og:image" content="https://iamrawtion.github.io/profile.jpg">
+  <meta property="og:site_name" content="Roshan Nagekar">
+  <meta property="article:published_time" content="2014-07-16">
+  <meta property="article:modified_time" content="2025-11-06">
+  <meta property="article:author" content="Roshan Nagekar">
+  <meta property="article:section" content="DevOps">
+  <meta property="article:tag" content="Devops">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@iamrawtion">
+  <meta name="twitter:title" content="RootConf 2014 Recap: Go CI, SELinux and Docker">
+  <meta name="twitter:description" content="RootConf 2014 Bangalore recap: ThoughtWorks Go continuous integration, SELinux modes and policies, Docker containers and DevOps deployment talks.">
+  <meta name="twitter:image" content="https://iamrawtion.github.io/profile.jpg">
+  <meta name="twitter:label1" content="Reading time">
+  <meta name="twitter:data1" content="4 min read">
+  <meta name="twitter:label2" content="Category">
+  <meta name="twitter:data2" content="DevOps">
+  <meta name="author" content="Roshan Nagekar">
+  <link rel="alternate" type="application/rss+xml" title="Roshan Nagekar Blog" href="https://iamrawtion.github.io/feed.xml">
+  <link rel="search" type="application/opensearchdescription+xml" title="Roshan Nagekar Blog" href="https://iamrawtion.github.io/opensearch.xml">
+  <link rel="manifest" href="https://iamrawtion.github.io/manifest.json">
+  <meta name="theme-color" content="#7aa2f7">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css"></noscript>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","inLanguage":"en","headline":"RootConf 2014 Recap: Go CI, SELinux and Docker","alternativeHeadline":"RootConf 2014","description":"RootConf 2014 Bangalore recap: ThoughtWorks Go continuous integration, SELinux modes and policies, Docker containers and DevOps deployment talks.","articleSection":"DevOps","image":{"@type":"ImageObject","url":"https://iamrawtion.github.io/profile.jpg","width":1200,"height":630},"author":{"@type":"Person","name":"Roshan Nagekar","url":"https://iamrawtion.github.io"},"datePublished":"2014-07-16","dateModified":"2025-11-06","mainEntityOfPage":{"@type":"WebPage","@id":"https://iamrawtion.github.io/blogs/rootconf-2014.html"},"url":"https://iamrawtion.github.io/blogs/rootconf-2014.html","keywords":"RootConf 2014, RootConf Bangalore, GoCD, SELinux, Docker, DevOps conference India, Devops","wordCount":638,"timeRequired":"PT4M","articleBody":"I attended conference and workshop on Devops and Cloud Infrastructure - RootConf 2014 at Bangalore from 14th May to 17th May 2014. Go Continuous Integration Tool developed by Thoughtworks CI and Release Management tool developed by Thoughtworks. Helps to manage the build, test it and finally release. It allows you to distribute your build across many systems. So you can run your software on different platforms and make sure that it runs over all of them. You can even divide your tests and parallely run them on different systems, that way you get faster results. All the environments can be managed centrally, so you can promote builds from one environment to the next one. Simple Steps: Install Go Agent software on all the machines that are part of you system/cloud. Next configure all the agents to connect to the Go Server Finally Approve every build from Management Dashboard. Associate relevant resources tags for appropriate build tasks with the compatible agents (e.g resource linux , etc) SELinux : Security Enhanced Linux This session typically discussed about how SELinux is useful and how people do not understand its importance. Some security policies were discussed. Three important modes of SELinux; enforcing, permissive and disable. Also the hands on session discussed the behavior of these 3 modes of SELinux. Docker : Light weight linux container The dry-run of this session was conducted in the Docker-meetup we attended. It was a nice revision as well as some additional parts of docker were known in the session. Docker is a containerization tool that helps you make a light weight Linux container to pack, ship and run you application anywhere. It is an easy to learn tool with very few commands to be learnt and make your own Dockerfile. The containers can be shipped by making an image registry(or by using docker &#39;s image registry) by pushing the container from a dev environment and then pulling it from stage, test or prod. You are sure to see the similar environment as that of dev. So no more, &quot;It works on my machine&quot; reason to be heard. Ansible : Configuration Management Tool This is just another configuration management tool just like chef. The pros about the tools are : No client server architecture Very easy to install and almost no configuration needed. Very simple to write playbooks, a non programmer can as well understand and write the code within no time since its just a yaml file. Cons are: Doesn&#39;t work on windows. Not much support available since its relatively new. Jenkins : Continuous Integration Continuous Integration workshop was pretty much the way we do it traditionally. The workshop covered basics of Jenkins how a job is made and a build is tested an automated. Conference Update Most of the conference talks focused on **Docker LXC, **Puppet/Ansible. Self healing techniques was introduced and sounded something that we could try and introduce wherein the servers would first intelligently check and see if the problem could be solved by its own with various scripts based on the type of issue. Technique to **on board a new team member without merely asking him to read documentation and rather practice hands on was discussed in brief. **Tsuru is a new tool that we heard of that may help us to simplify and automate docker as well. A demo on how to testing your infrastructure with **Kitchen was shown and that is exactly how we learned it also a part of it showed integration with **Docker which is something we need to implement. Introduction to **Microsoft Azure cloud gave us an idea of how it is different than other cloud providers. **Heartbleed was discussed in brief along with few other security threats and a demo on how Heartbleed actually affected.","publisher":{"@type":"Person","name":"Roshan Nagekar"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://iamrawtion.github.io/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://iamrawtion.github.io/blog.html"},{"@type":"ListItem","position":3,"name":"DevOps","item":"https://iamrawtion.github.io/categories/devops.html"},{"@type":"ListItem","position":4,"name":"RootConf 2014","item":"https://iamrawtion.github.io/blogs/rootconf-2014.html"}]}</script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-0HYR51YD9W"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0HYR51YD9W');</script>
+</head>
+<body>
+  <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme"><span>☀️</span></button>
+  <div class="terminal-nav">
+    <div class="container">
+      <div class="terminal-header">
+        <div class="terminal-buttons">
+          <span class="terminal-button close"></span>
+          <span class="terminal-button minimize"></span>
+          <span class="terminal-button maximize"></span>
+        </div>
+        <div class="terminal-title">roshan@blog:~$</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-toggle" id="nav-toggle">
+      <span></span><span></span><span></span>
+    </div>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="../index.html#home"><i class="fas fa-home"></i> <span>Home</span></a></li>
+      <li><a href="../about.html"><i class="fas fa-user"></i> <span>About</span></a></li>
+      <li><a href="../index.html#experience"><i class="fas fa-briefcase"></i> <span>Experience</span></a></li>
+      <li><a href="../index.html#skills"><i class="fas fa-code"></i> <span>Skills</span></a></li>
+      <li><a href="../blog.html"><i class="fas fa-blog"></i> <span>Blog</span></a></li>
+      <li><a href="../consulting.html"><i class="fas fa-handshake"></i> <span>Hire Me</span></a></li>
+      <li><a href="../index.html#contact"><i class="fas fa-envelope"></i> <span>Contact</span></a></li>
+    </ul>
+  </nav>
+  <main class="blog-post-page" style="margin-top:80px; padding: 2rem 0;">
+    <div class="container" style="max-width:860px;">
+      <nav aria-label="breadcrumb" style="margin-bottom:1.5rem; font-size:0.85rem; color:var(--text-color);">
+        <a href="../index.html" style="color:var(--primary-color);">Home</a>
+        <span style="margin:0 0.4rem; opacity:0.5;">›</span>
+        <a href="../blog.html" style="color:var(--primary-color);">Blog</a>
+        <span style="margin:0 0.4rem; opacity:0.5;">›</span>
+        <a href="../categories/devops.html" style="color:var(--primary-color);">DevOps</a>
+        <span style="margin:0 0.4rem; opacity:0.5;">›</span>
+        <span style="color:var(--text-color);">RootConf 2014</span>
+      </nav>
+      <article>
+        <header style="margin-bottom:2rem;">
+          <div style="margin-bottom:0.75rem;">
+            <a href="../categories/devops.html" style="color:var(--accent-color); font-size:0.85rem; font-family:monospace; text-decoration:none;">DevOps</a>
+            <a href="../tags/devops.html" class="tag" style="margin-left:0.4rem; text-decoration:none;">Devops</a>
+          </div>
+          <h1 style="color:var(--heading-color); font-size:2rem; line-height:1.3; margin-bottom:0.75rem;">RootConf 2014</h1>
+          <p style="color:var(--text-color); font-size:0.9rem;">
+            <i class="fas fa-calendar" style="color:var(--primary-color);"></i>
+            <time datetime="2014-07-16">July 16, 2014</time>
+            &nbsp;·&nbsp;
+            <i class="fas fa-user" style="color:var(--primary-color);"></i>
+            Roshan Nagekar
+            &nbsp;·&nbsp;
+            <i class="fas fa-clock" style="color:var(--primary-color);"></i>
+            4 min read
+          </p>
+        </header>
+        
+    <nav aria-label="Table of contents" style="margin-bottom:2rem; padding:1.25rem 1.5rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; font-size:0.9rem;">
+      <p style="color:var(--text-color); font-size:0.78rem; font-family:monospace; margin:0 0 0.75rem; opacity:0.7;">TABLE OF CONTENTS</p>
+      <ol style="margin:0; padding-left:1.25rem; color:var(--text-color);">
+        <li style="margin-bottom:0.35rem;"><a href="#selinux-security-enhanced-linux" style="color:var(--primary-color); text-decoration:none;">SELinux : Security Enhanced Linux</a></li><li style="margin-bottom:0.35rem;"><a href="#ansible-configuration-management-tool" style="color:var(--primary-color); text-decoration:none;">Ansible : Configuration Management Tool</a></li><li style="margin-bottom:0.35rem;"><a href="#jenkins-continuous-integration" style="color:var(--primary-color); text-decoration:none;">Jenkins : Continuous Integration</a></li><li style="margin-bottom:0.35rem;"><a href="#conference-update" style="color:var(--primary-color); text-decoration:none;">Conference Update</a></li>
+      </ol>
+    </nav>
+        <div class="blog-post-content markdown-body">
+          <p><img loading="lazy" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjzFLxvjrSHhvwUjmD0n9Bd9LPRoaMHS9jMMgde_OLZX7l_3VPOGn1fXEbbQDR4WxxlBxz_WInXqRdsKaxQuPROJBa86qhdKZcaNsLlcHXH4R7o0hlMrQekdx6Lxb1ThPUbFTQiZ9yC1u4/s1600/IMG_20140717_063551.jpg" alt="RootConf 2014 — image 1">I attended conference and workshop on Devops and Cloud Infrastructure - <a href="https://rootconf.in/2014/">RootConf 2014</a> at Bangalore from 14th May to 17th May 2014.</p>
+<p>Go Continuous Integration Tool developed by Thoughtworks</p>
+<p>CI and Release Management tool developed by Thoughtworks. Helps to manage the build, test it and finally release. It allows you to distribute your build across many systems. So you can run your software on different platforms and make sure that it runs over all of them. You can even divide your tests and parallely run them on different systems, that way you get faster results. All the environments can be managed centrally, so you can promote builds from one environment to the next one.</p>
+<p>Simple Steps:</p>
+<ol>
+<li><p>Install Go Agent software on all the machines that are part of you system/cloud.</p>
+</li>
+<li><p>Next configure all the agents to connect to the Go Server</p>
+</li>
+<li><p>Finally Approve every build from Management Dashboard.</p>
+</li>
+<li><p>Associate relevant resources tags for appropriate build tasks with the compatible agents (e.g resource <strong>linux</strong>, etc)</p>
+</li>
+</ol>
+<h2 id="selinux-security-enhanced-linux">SELinux : Security Enhanced Linux</h2>
+<p>This session typically discussed about how SELinux is useful and how people do not understand its importance. Some security policies were discussed. Three important modes of SELinux; enforcing, permissive and disable. Also the hands on session discussed the behavior of these 3 modes of SELinux.</p>
+<p>Docker : Light weight linux container</p>
+<p>The dry-run of this session was conducted in the Docker-meetup we attended.
+It was a nice revision as well as some additional parts of docker were known in the session.</p>
+<p>Docker is a containerization tool that helps you make a light weight <strong>Linux container to pack, ship and run you application anywhere.</strong></p>
+<p>It is an easy to learn tool with very few commands to be learnt and make your own Dockerfile.
+The containers can be shipped by making an image registry(or by using <strong>docker</strong>&#39;s image registry) by pushing the container from a dev environment and then pulling it from stage, test or prod.</p>
+<p>You are sure to see the similar environment as that of dev.
+So no more, &quot;It works on my machine&quot; reason to be heard.</p>
+<h2 id="ansible-configuration-management-tool">Ansible : Configuration Management Tool</h2>
+<p>This is just another configuration management tool just like chef. The pros about the tools are :</p>
+<ol>
+<li><p>No client server architecture</p>
+</li>
+<li><p>Very easy to install and almost no configuration needed.</p>
+</li>
+<li><p>Very simple to write playbooks, a non programmer can as well understand and write the code within no time since its just a yaml file.</p>
+</li>
+</ol>
+<p>Cons are:</p>
+<ol>
+<li><p>Doesn&#39;t work on windows.</p>
+</li>
+<li><p>Not much support available since its relatively new.</p>
+</li>
+</ol>
+<h2 id="jenkins-continuous-integration">Jenkins : Continuous Integration</h2>
+<p>Continuous Integration workshop was pretty much the way we do it traditionally. The workshop covered basics of Jenkins how a job is made and a build is tested an automated.</p>
+<h2 id="conference-update">Conference Update</h2>
+<p>Most of the conference talks focused on **Docker LXC, **Puppet/Ansible. Self healing techniques was introduced and sounded something that we could try and introduce wherein the servers would first intelligently check and see if the problem could be solved by its own with various scripts based on the type of issue.</p>
+<p>Technique to **on board a new team member without merely asking him to read documentation and rather practice hands on was discussed in brief. **Tsuru is a new tool that we heard of that may help us to simplify and automate docker as well.</p>
+<p>A demo on how to testing your infrastructure with **Kitchen was shown and that is exactly how we learned it also a part of it showed integration with **Docker which is something we need to implement.</p>
+<p>Introduction to **Microsoft Azure cloud gave us an idea of how it is different than other cloud providers. **Heartbleed was discussed in brief along with few other security threats and a demo on how Heartbleed actually affected.</p>
+
+        </div>
+        
+  <section style="margin-top:3rem; padding-top:2rem; border-top:1px solid #414868;">
+    <h3 style="color:var(--heading-color); margin-bottom:1.25rem; font-size:1.1rem;">Related Posts</h3>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem;">
+      
+      <a href="../blogs/roz-ka-commit-daily-github-streak.html" style="display:block; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; transition:border-color 0.2s;">
+        <span style="color:var(--accent-color); font-size:0.75rem; font-family:monospace;">DevOps</span>
+        <p style="color:var(--heading-color); font-size:0.9rem; margin:0.4rem 0 0; line-height:1.4;">Roz Ka Commit: A Daily GitHub Streak With My Students (and Me)</p>
+        <p style="color:var(--text-color); font-size:0.78rem; margin-top:0.4rem;">2026</p>
+      </a>
+      <a href="../blogs/inside-my-homelab-architecture-philosophy-and-why-it-exists.html" style="display:block; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; transition:border-color 0.2s;">
+        <span style="color:var(--accent-color); font-size:0.75rem; font-family:monospace;">DevOps</span>
+        <p style="color:var(--heading-color); font-size:0.9rem; margin:0.4rem 0 0; line-height:1.4;">Inside My Homelab: Architecture, Philosophy, and Why It Exists</p>
+        <p style="color:var(--text-color); font-size:0.78rem; margin-top:0.4rem;">2026</p>
+      </a>
+      <a href="../blogs/finally-found-a-local-llm-setup-that-seems-promising.html" style="display:block; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; transition:border-color 0.2s;">
+        <span style="color:var(--accent-color); font-size:0.75rem; font-family:monospace;">DevOps</span>
+        <p style="color:var(--heading-color); font-size:0.9rem; margin:0.4rem 0 0; line-height:1.4;">Finally Found a Local LLM Setup That Seems to be Promising</p>
+        <p style="color:var(--text-color); font-size:0.78rem; margin-top:0.4rem;">2026</p>
+      </a>
+    </div>
+  </section>
+        
+  <nav aria-label="Post navigation" style="margin-top:3rem; padding-top:2rem; border-top:1px solid #414868; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+    <a href="../blogs/bugzilla-mail-sending-issue.html" style="flex:1; min-width:160px; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; display:block;">
+      <span style="color:var(--text-color); font-size:0.75rem; opacity:0.7; display:block; margin-bottom:0.3rem;">← Newer</span>
+      <span style="color:var(--heading-color); font-size:0.9rem; line-height:1.4;">Bugzilla Mail Sending Issue</span>
+    </a>
+    <a href="../blogs/continuous-integration-with-jenkins.html" style="flex:1; min-width:160px; padding:1rem; background:var(--bg-darker); border:1px solid #414868; border-radius:6px; text-decoration:none; display:block; text-align:right;">
+      <span style="color:var(--text-color); font-size:0.75rem; opacity:0.7; display:block; margin-bottom:0.3rem;">Older →</span>
+      <span style="color:var(--heading-color); font-size:0.9rem; line-height:1.4;">Continuous Integration with Jenkins</span>
+    </a>
+  </nav>
+        <footer style="margin-top:3rem; padding-top:2rem; border-top:1px solid #414868;">
+          <p style="color:var(--text-color); margin-bottom:1rem;">
+            Found this useful?
+            <a href="https://twitter.com/iamrawtion" target="_blank" style="color:var(--primary-color);">Share on Twitter</a>
+            &nbsp;·&nbsp;
+            <a href="../consulting.html" style="color:var(--primary-color);">Hire me for consulting</a>
+            &nbsp;·&nbsp;
+            <a href="../blog.html" style="color:var(--primary-color);">All posts</a>
+          </p>
+          <p style="color:var(--text-color); font-size:0.85rem;">
+            <a href="../index.html" style="color:var(--primary-color);">Home</a> ·
+            <a href="../index.html#experience" style="color:var(--primary-color);">Experience</a> ·
+            <a href="../index.html#skills" style="color:var(--primary-color);">Skills</a> ·
+            <a href="../consulting.html" style="color:var(--primary-color);">Consulting</a> ·
+            <a href="../blog.html" style="color:var(--primary-color);">Blog</a> ·
+            <a href="../index.html#contact" style="color:var(--primary-color);">Contact</a>
+          </p>
+        </footer>
+      </article>
+    </div>
+  </main>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <script>
+    const toggle = document.getElementById('nav-toggle');
+    const nav = document.getElementById('nav-links');
+    if (toggle) toggle.addEventListener('click', () => nav.classList.toggle('active'));
+  </script>
+  <script src="/theme-toggle.js"></script>
+</body>
+</html>
