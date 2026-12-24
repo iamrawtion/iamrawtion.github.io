@@ -1,9 +1,32 @@
 [
   {
+    "title": "Deploying Greenbone OpenVAS on Kubernetes: Vulnerability Scanning for a Home Lab That Actually Works",
+    "date": "2026-12-23",
+    "category": "Security",
+    "tags": [
+      "Greenbone",
+      "OpenVAS",
+      "Kubernetes",
+      "Security",
+      "DevSecOps",
+      "Homelab",
+      "Vulnerability Scanning"
+    ],
+    "excerpt": "How I deployed Greenbone Community Edition on a 6-node RKE2 cluster, scanned every host and service in the lab, and the bugs I had to fight through to get there \u2014 including a postgres OOM kill and a silent alive-detection bug.",
+    "author": "Roshan Nagekar",
+    "id": "greenbone-on-kubernetes",
+    "file": "greenbone-on-kubernetes.md"
+  },
+  {
     "title": "Getting Started with Docker Compose: A Practical Guide",
     "date": "2025-01-15",
     "category": "DevOps",
-    "tags": ["Docker", "Docker Compose", "Containers", "DevOps"],
+    "tags": [
+      "Docker",
+      "Docker Compose",
+      "Containers",
+      "DevOps"
+    ],
     "excerpt": "Learn how to use Docker Compose to manage multi-container applications. This guide covers the basics of docker-compose.yml files, common commands, and a practical example of deploying a web application with a database.",
     "author": "Roshan Nagekar",
     "id": "sample-docker-compose-guide",
@@ -732,11 +755,11 @@
     "file": "ruby-and-sinatra-example-of-automatic.md"
   },
   {
-    "title": "Let’s talk CLOUD COMPUTING",
+    "title": "Let\u2019s talk CLOUD COMPUTING",
     "date": "2012-06-20",
     "category": "Cloud Computing",
     "tags": [],
-    "excerpt": "Cloud Computing, what’s the big deal? I heard someone saying that data is actually stored on cloud and could get wet due to rain water… lol Well yes...",
+    "excerpt": "Cloud Computing, what\u2019s the big deal? I heard someone saying that data is actually stored on cloud and could get wet due to rain water\u2026 lol Well yes...",
     "author": "Roshan Nagekar",
     "id": "lets-talk-cloud-computing",
     "file": "lets-talk-cloud-computing.md"
