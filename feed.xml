@@ -7,8 +7,373 @@
     <language>en-us</language>
     <managingEditor>iamrawtion@gmail.com (Roshan Nagekar)</managingEditor>
     <webMaster>iamrawtion@gmail.com (Roshan Nagekar)</webMaster>
-    <lastBuildDate>Sat, 19 Dec 2026 18:53:49 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 05:05:02 GMT</lastBuildDate>
     <atom:link href="https://iamrawtion.github.io/feed.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Deploying Greenbone OpenVAS on Kubernetes: Vulnerability Scanning for a Home Lab That Actually Works</title>
+    <link>https://iamrawtion.github.io/blogs/greenbone-on-kubernetes.html</link>
+    <guid isPermaLink="true">https://iamrawtion.github.io/blogs/greenbone-on-kubernetes.html</guid>
+    <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+    <description>How I deployed Greenbone Community Edition on a 6-node RKE2 cluster, scanned every host and service in the lab, and the bugs I had to fight through to get there — including a postgres OOM kill and a silent alive-detection bug.</description>
+    <author>iamrawtion@gmail.com (Roshan Nagekar)</author>
+    <category>Greenbone</category>
+    <category>OpenVAS</category>
+    <category>Kubernetes</category>
+    <category>Security</category>
+    <category>DevSecOps</category>
+    <category>Homelab</category>
+    <category>Vulnerability Scanning</category>
+    <content:encoded><![CDATA[<h2>1. The Question Nobody Asks Until It&#39;s Too Late</h2>
+<p>After setting up Wazuh for log-based detection and FIM, I had a gap: I knew what was happening on my hosts <em>after</em> something ran. I didn&#39;t know what the attack surface actually looked like from the network. What ports are open that shouldn&#39;t be? Which services have known CVEs? What would an attacker see before they even touched the filesystem?</p>
+<p>That&#39;s what a vulnerability scanner answers. And the gold standard for open-source vulnerability scanning is Greenbone/OpenVAS — the same engine used by commercial products like Tenable and Qualys at their core. I wanted to run the real thing, not a wrapper.</p>
+<p>This post is a walkthrough of deploying Greenbone Community Edition on the same 6-node RKE2 cluster I use for everything else, scanning the full lab infrastructure, and fixing the three bugs I ran into before the first real scan completed.</p>
+<hr>
+<h2>2. What is Greenbone / OpenVAS?</h2>
+<p>Greenbone Community Edition is the open-source distribution of the Greenbone Vulnerability Management stack. Despite the name changes over the years (OpenVAS → GVM → Greenbone CE), the components have stayed consistent:</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>openvasd</strong></td>
+<td>The actual scanner — forks <code>openvas</code> per scan, runs NVT plugins against targets</td>
+</tr>
+<tr>
+<td><strong>gvmd</strong></td>
+<td>Scan manager — stores targets, tasks, credentials, results; talks to openvasd over HTTP</td>
+</tr>
+<tr>
+<td><strong>GSA</strong></td>
+<td>Web UI — the dashboard you interact with</td>
+</tr>
+<tr>
+<td><strong>Feed service</strong></td>
+<td>Syncs the NVT plugin library (~95k VTs + 103k Notus advisories) from Greenbone&#39;s servers</td>
+</tr>
+</tbody></table>
+<p>The NVT library (Network Vulnerability Tests) is what makes the scanner useful. These are NASL scripts that test for specific CVEs, misconfigs, and service weaknesses. When you run a scan, openvasd forks a fresh <code>openvas</code> process per target host, loads the relevant NVTs, and runs them.</p>
+<p>The &quot;Full and Fast&quot; scan config runs all ~198k checks. It takes hours for a single host. That&#39;s not a bug — that&#39;s the depth you&#39;re getting.</p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/01.png" alt="Greenbone GSA dashboard showing 5 total reports, 40 findings, severity distribution chart, and top hosts by findings count">
+<em>The GSA dashboard after all scans completed — 5 reports, 40 total findings, average severity 4.8. The top hosts bar chart immediately tells you which targets had the most issues.</em></p>
+<hr>
+<h2>3. Why Run It on Kubernetes?</h2>
+<p>Same reason as Wazuh: I wanted to run real production-grade tools in my actual cluster, not a Docker Compose setup on a spare laptop. Kubernetes gives me persistent storage via Longhorn, resource limits so the scanner doesn&#39;t starve other workloads, and the same deployment pattern I use for everything else.</p>
+<p>There&#39;s a community Helm chart (<code>gvm-lite-stack</code> by ozgen) that packages all the Greenbone components for Kubernetes. It&#39;s not the official Greenbone chart, but it&#39;s the only Kubernetes-native packaging that works with the current version.</p>
+<p>The cluster: 3 masters (RKE2, Ubuntu) + 3 workers, Longhorn storage, MetalLB, nginx-ingress on master1, all traffic over WireGuard VPN.</p>
+<hr>
+<h2>4. The Stack: gvm-lite-stack v0.30.0</h2>
+<p>The Helm chart deploys six pods:</p>
+<pre><code>openvas-service   — openvasd HTTP API + scanner binary
+gvmd-lite         — scan management API
+gsa-lite          — web UI (nginx serving React)
+gvmr-lite         — report generation
+feed-service      — NVT feed sync (runs continuously)
+greenbone-postgresql-0 — postgres 15 for gvmd state
+</code></pre>
+<p>The PVCs are the key sizing decisions:</p>
+<table>
+<thead>
+<tr>
+<th>PVC</th>
+<th>Purpose</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>gvm-plugins-pvc</td>
+<td>NVT plugin store</td>
+<td>10Gi</td>
+</tr>
+<tr>
+<td>gvm-notus-pvc</td>
+<td>Notus advisories</td>
+<td>5Gi</td>
+</tr>
+<tr>
+<td>gvm-log-pvc</td>
+<td>Scanner logs</td>
+<td>1Gi</td>
+</tr>
+<tr>
+<td>gvm-gvm-pvc</td>
+<td>gvmd state</td>
+<td>2Gi</td>
+</tr>
+<tr>
+<td>postgresql PVC</td>
+<td>Scan results, VT metadata</td>
+<td>30Gi</td>
+</tr>
+</tbody></table>
+<p>The postgresql PVC is bigger than it looks necessary — the VT metadata sync loads 198k entries into postgres under heavy query load during scans.</p>
+<p>My <code>values.yaml</code>:</p>
+<pre><code class="language-yaml">namespace: greenbone
+
+feed:
+  tz: &quot;Asia/Kolkata&quot;
+  pvc:
+    plugins: {name: gvm-plugins-pvc, size: 10Gi}
+    notus:   {name: gvm-notus-pvc,   size: 5Gi}
+    logs:    {name: gvm-log-pvc,     size: 1Gi}
+    gvm:     {name: gvm-gvm-pvc,     size: 2Gi}
+
+postgresql:
+  enabled: true
+  primary:
+    persistence:
+      enabled: true
+      size: 30Gi
+      storageClass: longhorn
+    resources:
+      requests:
+        cpu: &quot;250m&quot;
+        memory: &quot;512Mi&quot;
+      limits:
+        cpu: &quot;1&quot;
+        memory: &quot;1Gi&quot;
+  auth:
+    username: &quot;gvmd&quot;
+    password: &quot;your-db-password&quot;
+    database: &quot;gvmd-lite-service&quot;
+
+gvmdLite:
+  resources:
+    requests:
+      cpu: &quot;500m&quot;
+      memory: &quot;1Gi&quot;
+    limits:
+      cpu: &quot;2&quot;
+      memory: &quot;4Gi&quot;
+  secrets:
+    ADMIN_PASSWORD: &quot;your-admin-password&quot;
+    JWT_SECRET: &quot;your-jwt-secret&quot;
+    CREDENTIAL_ENCRYPTION_KEY: &quot;your-base64-encryption-key&quot;
+</code></pre>
+<p>Deploy:</p>
+<pre><code class="language-bash">kubectl create namespace greenbone
+helm upgrade --install greenbone ./gvm-lite-stack \
+  -n greenbone -f values.yaml
+</code></pre>
+<hr>
+<h2>5. Bug #1: Postgres OOM Kill</h2>
+<p>The first scan I tried to start immediately failed with &quot;A database error occurred.&quot; No useful detail in the UI.</p>
+<p>Checking the postgres pod:</p>
+<pre><code class="language-bash">kubectl describe pod -n greenbone greenbone-postgresql-0
+</code></pre>
+<pre><code>Last State: Terminated
+  Reason: OOMKilled
+  Exit Code: 137
+</code></pre>
+<p>The default postgres resource limit in the chart was 192Mi. The VT metadata sync (198k NVT entries written to postgres) pushed it over. During a scan, gvmd also queries the VT table heavily to build the scan config, which hit the same limit repeatedly.</p>
+<p>Fix — add proper resource limits to <code>values.yaml</code>:</p>
+<pre><code class="language-yaml">postgresql:
+  primary:
+    resources:
+      requests:
+        memory: &quot;512Mi&quot;
+      limits:
+        memory: &quot;1Gi&quot;
+</code></pre>
+<p>Then <code>helm upgrade</code> to apply. Postgres stayed healthy after that. If you&#39;re running a large environment with frequent scans, consider going higher — 2Gi limit is safer.</p>
+<hr>
+<h2>6. Bug #2: The Login Field Names</h2>
+<p>After deployment, the admin login with the password from <code>values.yaml</code> didn&#39;t work. Standard &quot;wrong credentials&quot; response.</p>
+<p>The API endpoint is <code>/auth/login</code>. I tried the obvious field names (<code>UsernameOrEmail</code>, <code>username</code>, <code>email</code>) — all returned 401. The chart readme didn&#39;t document the request schema.</p>
+<p>Found it by extracting struct tags from the gvmd binary:</p>
+<pre><code class="language-bash">kubectl exec -n greenbone deploy/gvmd-lite -- sh -c \
+  &quot;strings /api | grep -E &#39;username|password&#39; | head -20&quot;
+</code></pre>
+<p>The JSON tags are <code>username_email</code> and <code>password</code> (lowercase). The working login:</p>
+<pre><code class="language-bash">curl -s -X POST http://gvmd-lite.greenbone.svc.cluster.local:8082/auth/login \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;username_email&quot;:&quot;admin&quot;,&quot;password&quot;:&quot;your-admin-password&quot;}&#39;
+</code></pre>
+<p>Returns a JWT you pass as <code>Authorization: Bearer &lt;token&gt;</code> for all subsequent API calls.</p>
+<hr>
+<h2>7. Bug #3: The Credential Schema</h2>
+<p>I wanted SSH credential scanning so openvas could do authenticated checks — kernel versions, installed packages, local misconfigs that don&#39;t have a network-visible service. The endpoint is <code>/api/v1/credentials</code>.</p>
+<p>First attempt used a flat schema:</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;v4c-ssh-root&quot;,
+  &quot;service&quot;: &quot;usk&quot;,
+  &quot;username&quot;: &quot;root&quot;,
+  &quot;private_key&quot;: &quot;-----BEGIN OPENSSH PRIVATE KEY-----...&quot;
+}
+</code></pre>
+<p>400 response. After pulling the swagger spec embedded in the binary, the correct schema nests credential fields under the service type key:</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;v4c-ssh-root&quot;,
+  &quot;service&quot;: &quot;usk&quot;,
+  &quot;usk&quot;: {
+    &quot;username&quot;: &quot;root&quot;,
+    &quot;private_key&quot;: &quot;-----BEGIN OPENSSH PRIVATE KEY-----...&quot;
+  }
+}
+</code></pre>
+<p>Same pattern for other types: <code>up</code> for username/password, <code>snmp</code> for SNMP. The service name is the key under which the credential object is nested.</p>
+<hr>
+<h2>8. Setting Up Targets and Tasks via API</h2>
+<p>With auth and credentials working, I set up all targets and tasks programmatically. Five scan targets:</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Hosts</th>
+<th>Credential</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>v4c-nodes-all</td>
+<td>6 cluster nodes + gateway</td>
+<td>SSH key (root)</td>
+</tr>
+<tr>
+<td>v4c-ingress</td>
+<td>ingress node</td>
+<td>SSH key (root)</td>
+</tr>
+<tr>
+<td>wordpress-site-1</td>
+<td>External hostname</td>
+<td>—</td>
+</tr>
+<tr>
+<td>wordpress-site-2</td>
+<td>External hostname</td>
+<td>—</td>
+</tr>
+<tr>
+<td>wordpress-site-3</td>
+<td>External hostname</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<p>All targets use <code>alive_test_id: 3</code> (consider alive) — skip the alive-detection phase and scan all hosts unconditionally. Right choice for internal infrastructure where you know the hosts are up.</p>
+<pre><code class="language-bash">curl -s -X POST http://$GVMD/api/v1/targets \
+  -H &quot;Authorization: Bearer $TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{
+    &quot;name&quot;: &quot;v4c-nodes-all&quot;,
+    &quot;hosts&quot;: &quot;192.168.x.x,192.168.x.x,192.168.x.x,10.x.x.x&quot;,
+    &quot;alive_test_id&quot;: 3,
+    &quot;ssh_credential_id&quot;: &quot;&#39;$CRED_ID&#39;&quot;
+  }&#39;
+</code></pre>
+<p>Task creation:</p>
+<pre><code class="language-bash">curl -s -X POST http://$GVMD/api/v1/tasks \
+  -H &quot;Authorization: Bearer $TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{
+    &quot;name&quot;: &quot;v4c Infrastructure - Full Scan&quot;,
+    &quot;target_id&quot;: &quot;&#39;$TARGET_ID&#39;&quot;,
+    &quot;scan_config_id&quot;: &quot;full_and_fast&quot;
+  }&#39;
+</code></pre>
+<p>Start a scan — note the path is <code>task-execution</code> (singular), not <code>tasks/{id}/start</code>:</p>
+<pre><code class="language-bash">curl -s -X POST \
+  http://$GVMD/api/v1/task-execution/$TASK_ID/start \
+  -H &quot;Authorization: Bearer $TOKEN&quot;
+</code></pre>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/05.png" alt="GSA Tasks page showing all 5 scan tasks — 3 WordPress sites, v4c Infrastructure Full Scan, and v4c Ingress Web App Scan — with their target assignments">
+<em>Five tasks configured via API. The infrastructure and ingress tasks have the SSH credential attached via their targets.</em></p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/06.png" alt="GSA Targets page showing v4c-nodes-all and v4c-ingress with SSH Key credential and Consider Alive test strategy">
+<em>Targets with the SSH credential attached. &quot;Consider Alive&quot; means openvas skips the alive detection phase and scans all listed hosts directly — important for internal infra.</em></p>
+<hr>
+<h2>9. The Alive Detection Bug (Silent 0% Forever)</h2>
+<p>The first infrastructure scan stayed at 0% for three days. Not an error — just 0%, status &quot;running.&quot;</p>
+<p>The root cause: gvm-lite v0.30.0 has a bug where it sends <code>test_alive_hosts_only: 1</code> to openvasd but <code>alive_test_methods: []</code> (empty array). OpenVAS interprets this as &quot;run alive tests but use no methods&quot; — so it never marks any host as alive and never starts scanning. It just waits indefinitely.</p>
+<p>The fix: use LAN IPs instead of WireGuard IPs for the target. The openvas pod runs on the cluster network and can reach the LAN directly. With LAN IPs, the internal ICMP check succeeds, hosts get marked alive, and scanning begins.</p>
+<p>You can verify the scan is actually running by checking the openvas process table directly:</p>
+<pre><code class="language-bash">kubectl exec -n greenbone deploy/openvas-service -- sh -c \
+  &quot;ls /proc/ | while read pid; do
+    cmdline=\$(cat /proc/\$pid/cmdline 2&gt;/dev/null | tr &#39;\0&#39; &#39; &#39;)
+    echo \$cmdline
+  done&quot; | grep &quot;openvas: testing&quot; | sort -u
+</code></pre>
+<p>If you see host IPs listed with NVT names next to them, the scan is running regardless of what the UI shows.</p>
+<hr>
+<h2>10. The Progress Display</h2>
+<p>Even with scans genuinely running, the UI showed 0% for multi-host scans while single-host scans showed real progress.</p>
+<p>The reason: gvmd calculates progress as an average across all hosts. With 7 hosts each running 198k VTs, the nmap/port discovery phase has to complete on each host before results start flowing back through openvasd&#39;s HTTP layer. Until that happens, the DB progress column stays 0 and the UI reflects that.</p>
+<p>It&#39;s a cosmetic limitation of this gvm-lite version, not a scan failure. The IT-Grundschutz compliance scan (72 VTs) showed progress much sooner because it has far fewer checks per host.</p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/02.png" alt="GSA Task Executions page showing v4c Ingress Web App Scan and v4c Infrastructure Full Scan both at 100% FINISHED">
+<em>Both infrastructure scans finished — the ingress scan in about an hour, the full 7-host scan overnight. The execution IDs match the postgres records I was watching during the debug.</em></p>
+<hr>
+<h2>11. What the Scans Found</h2>
+<h3>Infrastructure Scan — 27 Findings</h3>
+<p>The full infrastructure scan found 27 issues across the cluster nodes and gateway.</p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/17.png" alt="Infrastructure scan report showing 27 findings — SSL/TLS Untrusted CA detections at medium severity, Weak MAC Algorithm on SSH, and TCP Timestamps Information Disclosure">
+<em>The infra scan findings list. The SSL/TLS items dominate — these are the kube-system internal services using self-signed certs, which is expected but worth knowing about. The SSH item is the actionable one.</em></p>
+<p>The findings break down into three categories:</p>
+<p><strong>SSL/TLS Known Untrusted / Dangerous CA (Medium, 5.0):</strong> These are the Kubernetes internal services — kube-apiserver, etcd, kubelet — using the cluster&#39;s self-signed CA. The scanner doesn&#39;t trust it because it&#39;s not in the public CA store. This is expected in any self-managed cluster, but it means any tool that checks cert trust will flag these. Worth noting, not urgent to fix unless you&#39;re doing mTLS validation.</p>
+<p>Clicking into the finding shows the full cert chain detail:</p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/18.png" alt="Finding detail for SSL/TLS Untrusted CA — showing the cert issued by the kube-ingress controller, fingerprint, validity dates, and the solution to replace with a CA-signed certificate">
+<em>The scanner pulled the actual certificate, showed the full chain, identified the issuer as the internal Kubernetes CA, and flagged validity. The solution recommendation is correct — in production you&#39;d replace these with certs from a trusted CA like Let&#39;s Encrypt. For a homelab, the finding is informational.</em></p>
+<p><strong>Weak MAC Algorithm Supported (SSH) (Medium, 2.6):</strong> Several nodes were still accepting weak SSH MAC algorithms (<code>hmac-md5</code>, <code>hmac-sha1-96</code>, <code>umac-64</code>). The fix is straightforward — add a <code>MACs</code> line to <code>/etc/ssh/sshd_config</code> on each node restricting to modern algorithms only. This was a genuine misconfiguration I hadn&#39;t touched since initial cluster setup.</p>
+<p><strong>TCP Timestamps Information Disclosure (Low, 2.6):</strong> The TCP timestamp option is enabled on all nodes, which can allow remote uptime estimation. Low severity, easy to disable via sysctl (<code>net.ipv4.tcp_timestamps=0</code>), but not urgent.</p>
+<h3>Assets — Auto-Discovered</h3>
+<p>One thing that works well out of the box: after scans complete, Greenbone automatically builds an asset inventory from everything it found. 15 assets were auto-discovered and marked as managed.</p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/04.png" alt="GSA Assets page showing 15 managed assets auto-discovered from scan results, including Kubernetes internal services and external hostnames">
+<em>The asset inventory built automatically from scan results. Kubernetes internal service hostnames showed up here because the scanner followed the cert SANs during TLS inspection. Useful for inventory even if you weren&#39;t tracking these explicitly.</em></p>
+<h3>WordPress Scans — 4 Findings, One Critical</h3>
+<p>The three WordPress sites completed in 20–30 minutes each. One finding stood out immediately.</p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/19.png" alt="WordPress scan report showing CRITICAL 8.8 severity for WordPress WP Reset PRO Plugin vulnerabilities and Low 2.6 TCP Timestamps">
+<em>WordPress scan results — a CVSS 8.8 critical on the WP Reset PRO plugin. The plugin was installed on two hosts (hence two entries for the same finding). TCP Timestamps is the same low-severity item from the infra scan.</em></p>
+<p><strong>WordPress WP Reset PRO Plugin &lt;= 5.98 (Critical, CVSS 8.8):</strong> This is a real vulnerability — two CVEs, both serious:</p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/20.png" alt="Finding detail for WP Reset PRO Plugin showing CVE-2021-36908 (CSRF to database reset) and CVE-2021-36909 (authenticated database wipe), with references to patchstack">
+<em>Two CVEs in one finding. CVE-2021-36908 allows CSRF to trigger a full database reset — no authentication needed, just get an admin to click a link. CVE-2021-36909 allows any authenticated user to wipe the entire database regardless of their role. The fix is straightforward: update to 5.99 or later.</em></p>
+<p>The plugin was installed at version 3.04 — well below the fixed version 5.99. This would have been sitting there indefinitely without a scanner. The fix was a one-click plugin update.</p>
+<p>This is the value of running a vulnerability scanner rather than relying on manual patching: plugins get installed, forgotten, and drift. The scanner doesn&#39;t forget.</p>
+<hr>
+<h2>12. Compliance Scans</h2>
+<p>Greenbone includes compliance scan configs — policy-based assessments that check whether a host meets a specific security standard. The community edition ships with 7 configs, mostly Huawei/EulerOS focused, with one general-purpose option: IT-Grundschutz Kompendium (German BSI standard).</p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/10.png" alt="GSA Compliance Configs page showing all 7 available policies including EulerOS variants, GaussDB, Huawei Datacom, and IT-Grundschutz Kompendium">
+<em>All 7 available compliance configs. IT-Grundschutz is the most general — the others target specific Huawei/EulerOS environments. The checks themselves (logging, password policy, service exposure, file permissions) are sensible baselines regardless of the named standard.</em></p>
+<p>I created three compliance tasks — IT-Grundschutz against both the nodes and the ingress, plus EulerOS Security Config against the nodes:</p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/09.png" alt="GSA Compliance Tasks page showing 3 tasks — v4c Nodes IT-Grundschutz, v4c Nodes EulerOS Security Config, and v4c Ingress IT-Grundschutz — all targeting v4c-nodes-all or v4c-ingress">
+<em>Three compliance tasks configured. Compliance tasks use the same target+scanner pattern as regular scan tasks, just pointing to a policy instead of a scan config.</em></p>
+<p>Compliance task creation via API:</p>
+<pre><code class="language-bash">curl -s -X POST http://$GVMD/api/v1/tasks \
+  -H &quot;Authorization: Bearer $TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{
+    &quot;name&quot;: &quot;v4c Nodes - IT-Grundschutz Compliance&quot;,
+    &quot;target_id&quot;: &quot;&#39;$TARGET_ID&#39;&quot;,
+    &quot;policy_id&quot;: &quot;&#39;$POLICY_ID&#39;&quot;
+  }&#39;
+</code></pre>
+<p>All three finished. The results were sobering in a useful way:</p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/08.png" alt="GSA Compliance Reports page showing all 3 compliance scans done — EulerOS at 3.3% compliance, IT-Grundschutz reports at 0.0% compliance">
+<em>0% and 3.3% compliance scores. These are lab nodes that were never hardened to any standard — they&#39;re configured for functionality, not compliance. The EulerOS config scored slightly higher (3.3%) despite the nodes not running EulerOS, because a handful of generic checks happened to pass.</em></p>
+<p>0% IT-Grundschutz compliance on a lab that runs production-grade tools is not a surprise — these nodes were provisioned for functionality, not for passing a security audit. But the report gives you a prioritised list of exactly what to fix, which is the actual value.</p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/07.png" alt="GSA Compliance Task Executions showing all 3 compliance scans finished at 100% — IT-Grundschutz Ingress in 11 minutes, EulerOS in 4 hours, IT-Grundschutz Nodes still running">
+<em>Compliance task execution times. The ingress compliance scan (single host, 72 VTs) finished in 11 minutes. The multi-host scans took longer.</em></p>
+<hr>
+<h2>13. Reports Overview</h2>
+<p>After everything completed, the reports page gives a clean summary across all five scans:</p>
+<p><img src="/images/blog-images/greenbone-on-kubernetes/03.png" alt="GSA Reports page showing all 5 scan reports — infra and ingress scans with high/medium findings, 3 WordPress scans with the critical WP Reset finding visible in the max severity column">
+<em>All 5 reports. The max severity column immediately surfaces the critical WordPress finding (8.8) and the medium infrastructure items (5.0). The severity distribution bar chart at the top summarises across all reports.</em></p>
+<hr>
+<h2>14. Running It Long-Term</h2>
+<p>A few notes on operating this past initial setup:</p>
+<p><strong>Scan scheduling:</strong> The full infrastructure scan (198k VTs, 7 hosts) ran overnight and consumed significant CPU on the node where openvas runs. Don&#39;t schedule full scans during the day.</p>
+<p><strong>Result retention:</strong> Plan for 1–2Gi of postgres growth per completed full scan. The 30Gi PVC is sized conservatively for a few months of regular scanning. Add a rotation policy if you&#39;re scanning frequently.</p>
+<p><strong>Feed freshness:</strong> The feed-service pod syncs the NVT library automatically every hour. During sync, gvmd enters <code>StateVTSyncing</code> for ~3 minutes — existing scans continue but new ones can&#39;t start. This is why the scan appeared to stall briefly during one of its runs.</p>
+<p><strong>Authenticated vs unauthenticated:</strong> The SSH credential scanning (authenticated mode) found the weak MAC algorithm issue. An unauthenticated scan would have missed it because there&#39;s no CVE-mapped service exposure — it&#39;s a configuration weakness only visible once you can query the host&#39;s sshd directly. If you&#39;re scanning internal infrastructure, always use credentials.</p>
+<p><strong>Integration with Wazuh:</strong> These tools are complementary. Wazuh catches what happens on the host in real time. Greenbone tells you what the host looks like to an attacker from the network. The WP Reset plugin vulnerability — Greenbone found it sitting on the server; Wazuh would catch if anything tried to exploit it. Run both.</p>
+<hr>
+<h2>15. Summary</h2>
+<p>Greenbone on Kubernetes works. The setup requires fixing a few undocumented sharp edges (postgres memory limits, API field names, credential schema, alive detection with WireGuard IPs), but each one has a clear fix once you understand what&#39;s happening.</p>
+<p>The payoff: a full-featured vulnerability scanner running on the same cluster as your workloads, scanning everything from internal infrastructure to external web apps, with a persistent audit trail of every finding.</p>
+<p>What it found in this lab that I wouldn&#39;t have caught otherwise: a forgotten WordPress plugin with two critical CVEs, SSH MAC algorithm misconfigs on every node, and a full picture of which Kubernetes internal services are using self-signed certs. Not catastrophic findings — but not nothing either.</p>
+<p>The goal isn&#39;t a perfect score. The goal is knowing what&#39;s actually in your environment.</p>
+<hr>
+<p><em>Cluster: RKE2 v1.32 on Proxmox, 3 masters + 3 workers, Longhorn storage. Greenbone: gvm-lite-stack v0.30.0, openvasd, gvmd-lite. All traffic over WireGuard VPN.</em></p>
+]]></content:encoded>
+  </item>
   <item>
     <title>Deploying Wazuh on Kubernetes: A Home Lab Security Platform That Actually Catches Things</title>
     <link>https://iamrawtion.github.io/blogs/wazuh-on-kubernetes.html</link>
