@@ -1,5 +1,23 @@
 [
   {
+    "title": "Deploying Greenbone OpenVAS on Kubernetes: Vulnerability Scanning for a Home Lab That Actually Works",
+    "date": "2026-12-23",
+    "category": "Security",
+    "tags": [
+      "Greenbone",
+      "OpenVAS",
+      "Kubernetes",
+      "Security",
+      "DevSecOps",
+      "Homelab",
+      "Vulnerability Scanning"
+    ],
+    "excerpt": "How I deployed Greenbone Community Edition on a 6-node RKE2 cluster, scanned every host and service in the lab, and the bugs I had to fight through to get there \u2014 including a postgres OOM kill and a silent alive-detection bug.",
+    "author": "Roshan Nagekar",
+    "id": "greenbone-on-kubernetes",
+    "file": "greenbone-on-kubernetes.md"
+  },
+  {
     "title": "Deploying Wazuh on Kubernetes: A Home Lab Security Platform That Actually Catches Things",
     "date": "2026-12-19",
     "category": "Security",
@@ -448,6 +466,7 @@
     "seoTitle": "Docs as Code with AI Authors and Human Reviewers",
     "description": "A docs-as-code workflow where AI writes and humans review: lessons from auditing 502 articles and 77 duplicates, and how to keep documentation correct.",
     "keywords": ["docs as code", "AI documentation workflow", "documentation audit", "duplicate documentation", "technical writing with AI", "knowledge management"]
+
   },
   {
     "title": "Getting Started with Docker Compose: A Practical Guide",
@@ -460,6 +479,7 @@
       "DevOps"
     ],
     "excerpt": "Learn Docker Compose to manage multi-container applications \u2014 covering docker-compose.yml, common commands, and deploying a web app with a database.",
+
     "author": "Roshan Nagekar",
     "id": "sample-docker-compose-guide",
     "file": "sample-docker-compose-guide.md",
@@ -1516,6 +1536,7 @@
       "Devops"
     ],
     "excerpt": "A beginner-friendly introduction to cloud computing: what it means, how on-demand infrastructure works, and why it has changed software deployment.",
+
     "author": "Roshan Nagekar",
     "id": "lets-talk-cloud-computing",
     "file": "lets-talk-cloud-computing.md",
